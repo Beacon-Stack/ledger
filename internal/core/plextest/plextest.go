@@ -48,7 +48,15 @@ type Server struct {
 	Fail string
 	// Requests counts requests by path.
 	Requests map[string]int
+	// Sessions is the body of the now-playing answer, between the
+	// MediaContainer tags.
+	Sessions string
+	// Pictures lists the picture paths asked for, in order.
+	Pictures []string
 }
+
+// Picture is what the fake answers every picture request with.
+var Picture = []byte("\x89PNG\r\n\x1a\nfake")
 
 // Lock guards changes to the fake's fields.
 func (s *Server) Lock()   { s.mu.Lock() }
@@ -65,23 +73,23 @@ func (s *Server) Count(path string) int {
 func MovieItem(key, title string, year, tmdb int) string {
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <MediaContainer size="1">
-<Video ratingKey="%s" key="/library/metadata/%s" guid="plex://movie/abc" type="movie" title="%s" year="%d" duration="7200000">
+<Video ratingKey="%s" key="/library/metadata/%s" guid="plex://movie/abc" type="movie" title="%s" year="%d" duration="7200000" thumb="/library/metadata/%s/thumb/1700000001" art="/library/metadata/%s/art/1700000001">
 <Guid id="imdb://tt0000001" />
 <Guid id="tmdb://%d" />
 <Guid id="tvdb://555" />
 </Video>
-</MediaContainer>`, key, key, title, year, tmdb)
+</MediaContainer>`, key, key, title, year, key, key, tmdb)
 }
 
 // EpisodeItem returns the page for an episode of the show at showKey.
 func EpisodeItem(key, showKey, show, title string, season, episode, tmdb int) string {
 	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <MediaContainer size="1">
-<Video ratingKey="%s" parentRatingKey="9" grandparentRatingKey="%s" guid="plex://episode/abc" type="episode" title="%s" grandparentTitle="%s" parentTitle="Season %d" index="%d" parentIndex="%d" year="2022" duration="2912163">
+<Video ratingKey="%s" parentRatingKey="9" grandparentRatingKey="%s" guid="plex://episode/abc" type="episode" title="%s" grandparentTitle="%s" parentTitle="Season %d" index="%d" parentIndex="%d" year="2022" duration="2912163" thumb="/library/metadata/%s/thumb/1700000002" art="/library/metadata/%s/art/1700000003" grandparentThumb="/library/metadata/%s/thumb/1700000003" grandparentArt="/library/metadata/%s/art/1700000003">
 <Guid id="imdb://tt0000002" />
 <Guid id="tmdb://%d" />
 </Video>
-</MediaContainer>`, key, showKey, title, show, season, episode, season, tmdb)
+</MediaContainer>`, key, showKey, title, show, season, episode, season, key, showKey, showKey, showKey, tmdb)
 }
 
 // ShowItem returns the page for a show.
@@ -136,6 +144,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 <Device id="4" name="Living Room TV" platform="Android" clientIdentifier="c4" createdAt="1772669024" />
 <Device id="7" name="Phone" platform="iOS" clientIdentifier="c7" createdAt="1776739103" />
 </MediaContainer>`)
+
+	case r.URL.Path == "/status/sessions":
+		fmt.Fprintf(w, "<MediaContainer>%s</MediaContainer>", s.Sessions)
+
+	case r.URL.Path == "/photo/:/transcode":
+		s.Pictures = append(s.Pictures, r.URL.Query().Get("url")+"@"+r.URL.Query().Get("width")+"x"+r.URL.Query().Get("height"))
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(Picture)
 
 	case r.URL.Path == "/status/sessions/history/all":
 		s.history(w, r)

@@ -124,6 +124,9 @@ func NewRouter(cfg RouterConfig) http.Handler {
 
 	if cfg.Plays != nil {
 		v1.RegisterPlayRoutes(humaAPI, *cfg.Plays)
+		v1.RegisterStatsRoutes(humaAPI, *cfg.Plays)
+		// Pictures are bytes, not JSON, so they bypass huma.
+		protected.Get("/api/v1/image", v1.ImageHandler(*cfg.Plays))
 	}
 
 	if cfg.LogSystem != nil {

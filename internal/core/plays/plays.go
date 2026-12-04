@@ -45,6 +45,9 @@ type Service struct {
 	// readMu lets one read run at a time: two at once would look up and
 	// insert the same titles.
 	readMu sync.Mutex
+
+	images imageCache
+	live   nowCache
 }
 
 // New creates a Service. bus may be nil.
@@ -178,6 +181,11 @@ type Play struct {
 	Matched        bool
 	PlayerName     string
 	PlayerPlatform string
+	// ShowKey identifies the show for Show; episodes only.
+	ShowKey string
+	// Poster is the picture path for Image: the movie's poster, or the
+	// show's for an episode. Empty when there is none.
+	Poster string
 }
 
 // Filter narrows List. Zero values mean "any".
@@ -232,6 +240,8 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Play, int64, error) {
 			Matched:        r.Matched,
 			PlayerName:     r.PlayerName,
 			PlayerPlatform: r.PlayerPlatform,
+			ShowKey:        r.ShowRatingKey,
+			Poster:         poster(r.Kind, r.Thumb, r.ShowThumb),
 		})
 	}
 	return out, total, nil

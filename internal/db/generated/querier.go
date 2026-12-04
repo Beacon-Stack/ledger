@@ -14,13 +14,21 @@ type Querier interface {
 	CreateServer(ctx context.Context, arg CreateServerParams) (Server, error)
 	CreateTitle(ctx context.Context, arg CreateTitleParams) (Title, error)
 	GetServer(ctx context.Context) (Server, error)
+	// Any one episode of a show, for the show's own details.
+	GetShowTitle(ctx context.Context, showRatingKey string) (Title, error)
+	GetTitle(ctx context.Context, id string) (Title, error)
 	GetTitleByRatingKey(ctx context.Context, arg GetTitleByRatingKeyParams) (Title, error)
 	ListHistoryKeys(ctx context.Context, serverID string) ([]string, error)
 	ListPeople(ctx context.Context) ([]ListPeopleRow, error)
 	ListPlays(ctx context.Context, arg ListPlaysParams) ([]ListPlaysRow, error)
+	// Every play with what the statistics need, newest first. One person's
+	// when person_id is given.
+	ListPlaysDetailed(ctx context.Context, arg ListPlaysDetailedParams) ([]ListPlaysDetailedRow, error)
+	ListTitlesWithoutArtwork(ctx context.Context, serverID string) ([]Title, error)
 	PlayTotals(ctx context.Context) (PlayTotalsRow, error)
 	RecordServerFullRead(ctx context.Context, arg RecordServerFullReadParams) error
 	RecordServerRead(ctx context.Context, arg RecordServerReadParams) error
+	SetTitleArtwork(ctx context.Context, arg SetTitleArtworkParams) error
 	ShowTMDBID(ctx context.Context, arg ShowTMDBIDParams) (int64, error)
 	UpdateServerConnection(ctx context.Context, arg UpdateServerConnectionParams) (Server, error)
 	UpsertPerson(ctx context.Context, arg UpsertPersonParams) (string, error)
