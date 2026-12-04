@@ -19,7 +19,7 @@ import (
 )
 
 // SessionCookieName is the cookie that carries a browser session.
-const SessionCookieName = "tracker_session"
+const SessionCookieName = "ledger_session"
 
 // DefaultSessionTTL is how long a browser session stays valid after login.
 const DefaultSessionTTL = 30 * 24 * time.Hour
@@ -148,7 +148,7 @@ func (a *Auth) SetSettings(s AuthSettings) {
 		s.Required = AuthEnabled // fail closed
 	}
 	mac := hmac.New(sha256.New, a.apiKey)
-	mac.Write([]byte("tracker-session-" + sessionVersion + "\x00" + s.PasswordHash))
+	mac.Write([]byte("ledger-session-" + sessionVersion + "\x00" + s.PasswordHash))
 	a.mu.Lock()
 	a.settings = s
 	a.signKey = mac.Sum(nil)
@@ -307,7 +307,7 @@ func (a *Auth) LoginHandler() http.HandlerFunc {
 		s := a.Settings()
 		if len(a.apiKey) == 0 || !s.CredentialsConfigured() {
 			writeAuthError(w, http.StatusUnauthorized,
-				"No login is set up yet. Open Tracker from your local network and set a username and password in Settings → App Settings.")
+				"No login is set up yet. Open Ledger from your local network and set a username and password in Settings → App Settings.")
 			return
 		}
 		// Always run the password hash so a wrong username takes as
@@ -328,7 +328,7 @@ func (a *Auth) LoginHandler() http.HandlerFunc {
 			writeAuthError(w, http.StatusInternalServerError, "Could not create session.")
 			return
 		}
-		// Secure is set only over HTTPS (isHTTPS): Tracker is usually reached
+		// Secure is set only over HTTPS (isHTTPS): Ledger is usually reached
 		// over plain HTTP on a LAN, where a Secure cookie would never be
 		// sent back and login would silently fail. HttpOnly and
 		// SameSite=Strict are always set.
@@ -352,7 +352,7 @@ func (a *Auth) LoginHandler() http.HandlerFunc {
 //	POST /api/v1/auth/logout
 func (a *Auth) LogoutHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// Secure is set only over HTTPS (isHTTPS): Tracker is usually reached
+		// Secure is set only over HTTPS (isHTTPS): Ledger is usually reached
 		// over plain HTTP on a LAN, where a Secure cookie would never be
 		// sent back and login would silently fail. HttpOnly and
 		// SameSite=Strict are always set.

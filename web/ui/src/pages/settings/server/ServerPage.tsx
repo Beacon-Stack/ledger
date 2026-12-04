@@ -85,7 +85,7 @@ export default function ServerPage() {
 
   return (
     <div style={{ padding: 24, maxWidth: 700 }}>
-      <PageHeader title="Media Server" description="The Plex server Tracker reads the play history from." />
+      <PageHeader title="Media Server" description="The Plex server Ledger reads the play history from." />
 
       {server.error && (
         <div role="alert" style={{ ...card, color: "var(--color-danger)", fontSize: 13, marginBottom: 16 }}>

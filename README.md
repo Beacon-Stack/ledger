@@ -1,16 +1,14 @@
-# Tracker
+# Ledger
 
 What was watched, and by whom, for the Beacon media stack.
 
-**Tracker** reads the play history from your Plex server and keeps its own
+**Ledger** reads the play history from your Plex server and keeps its own
 record of it: who played which movie or episode, when, and on what. It
 registers with [Pulse](https://github.com/beacon-stack/pulse) so
 [Pilot](https://github.com/beacon-stack/pilot) (TV) and
 [Prism](https://github.com/beacon-stack/prism) (movies) can find it.
 
-"Tracker" is a working name.
-
-> **Status: early development.** Tracker records completed plays, shows
+> **Status: early development.** Ledger records completed plays, shows
 > what is playing now, and summarises it all. It does not yet record how
 > far a stopped play got or how long a play really took, and Pilot and
 > Prism do not ask it anything yet.
@@ -24,7 +22,7 @@ registers with [Pulse](https://github.com/beacon-stack/pulse) so
 - **A page per person, movie and show**: one person's summary; who
   watched a movie and when; which episodes of a show have been played,
   and how often.
-- **Posters and backdrops** come from Plex through Tracker, so the
+- **Posters and backdrops** come from Plex through Ledger, so the
   browser never needs the Plex token.
 - **History**: every completed play of a movie or episode, newest first,
   with who watched it and on which player. Filter by person, by movies or
@@ -48,11 +46,11 @@ docker compose -f docker/docker-compose.yml up -d
 
 Open `http://<host>:8787`, go to **Settings → Media Server**, and enter
 your Plex server's address and token. The token must be the server
-owner's: Plex shows the play history only to them. Tracker needs network
+owner's: Plex shows the play history only to them. Ledger needs network
 access to Plex and nothing else; it does not read your media files.
 
 Settings can come from `config.yaml` (see `config.example.yaml`) or from
-`TRACKER_*` environment variables.
+`LEDGER_*` environment variables.
 
 ## API
 
@@ -75,7 +73,7 @@ elsewhere, log in or send the API key (Settings → Security) as
 
 ```sh
 make web      # build the frontend into web/static
-make build    # bin/tracker
+make build    # bin/ledger
 make check    # lint, Go tests, frontend type-check and tests
 ```
 

@@ -1,5 +1,5 @@
-# Binaries — anchored to repo root so they do not match cmd/tracker/.
-/tracker
+# Binaries — anchored to repo root so they do not match cmd/ledger/.
+/ledger
 bin/
 *.exe
 *.exe~

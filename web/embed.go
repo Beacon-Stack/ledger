@@ -13,8 +13,8 @@ import (
 var staticFiles embed.FS
 
 const notBuiltHTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Tracker</title></head>
-<body><p>The Tracker web UI was not included in this build. Run <code>make web</code>,
+<html lang="en"><head><meta charset="utf-8"><title>Ledger</title></head>
+<body><p>The Ledger web UI was not included in this build. Run <code>make web</code>,
 then rebuild. The API is available at <a href="/api/docs">/api/docs</a>.</p></body></html>
 `
 

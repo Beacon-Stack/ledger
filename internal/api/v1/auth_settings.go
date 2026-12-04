@@ -7,8 +7,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/beacon-stack/tracker/internal/api/middleware"
-	"github.com/beacon-stack/tracker/internal/config"
+	"github.com/beacon-stack/ledger/internal/api/middleware"
+	"github.com/beacon-stack/ledger/internal/config"
 )
 
 type authSettingsBody struct {

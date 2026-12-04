@@ -88,7 +88,7 @@ function PlayRow({ play }: { play: Play }) {
             <div style={{ ...muted, fontSize: 12 }}>
               {what.detail}
               {!play.matched && (
-                <span title="This was already deleted from the media server when Tracker first saw the play.">
+                <span title="This was already deleted from the media server when Ledger first saw the play.">
                   {what.detail ? " · " : ""}no longer on the server
                 </span>
               )}

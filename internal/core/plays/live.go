@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/beacon-stack/tracker/internal/core/plex"
+	"github.com/beacon-stack/ledger/internal/core/plex"
 )
 
 // Playing is something being watched right now.

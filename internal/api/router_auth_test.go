@@ -25,12 +25,12 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/beacon-stack/tracker/internal/api/middleware"
-	v1 "github.com/beacon-stack/tracker/internal/api/v1"
-	"github.com/beacon-stack/tracker/internal/api/ws"
-	"github.com/beacon-stack/tracker/internal/config"
-	"github.com/beacon-stack/tracker/internal/core/plays"
-	"github.com/beacon-stack/tracker/internal/testutil"
+	"github.com/beacon-stack/ledger/internal/api/middleware"
+	v1 "github.com/beacon-stack/ledger/internal/api/v1"
+	"github.com/beacon-stack/ledger/internal/api/ws"
+	"github.com/beacon-stack/ledger/internal/config"
+	"github.com/beacon-stack/ledger/internal/core/plays"
+	"github.com/beacon-stack/ledger/internal/testutil"
 )
 
 const (
@@ -89,7 +89,7 @@ func newTestEnvWith(t *testing.T, apiKey string, settings middleware.AuthSetting
 		ConfigFile:   configPath,
 		Logger:       logger,
 		StartTime:    time.Now(),
-		DBPath:       filepath.Join(dir, "tracker.db"),
+		DBPath:       filepath.Join(dir, "ledger.db"),
 		WSHub:        ws.NewHub(logger),
 		Plays:        &v1.PlayDeps{Plays: playSvc},
 		Static: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -219,7 +219,7 @@ func TestAuth_APIKeyAccepted(t *testing.T) {
 		t.Fatalf("status = %d body = %s, want 200 with key", resp.StatusCode, body)
 	}
 	resp, body = e.do(t, "GET", "/api/v1/system/status", hdr, "")
-	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `"app_name":"Tracker"`) {
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `"app_name":"Ledger"`) {
 		t.Fatalf("status = %d body = %s", resp.StatusCode, body)
 	}
 	if strings.Contains(body, routerTestKey) {
@@ -285,8 +285,8 @@ func TestAuth_LoginCookieAuthenticates(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent || c == nil {
 		t.Fatalf("login status = %d cookie = %v", resp.StatusCode, c)
 	}
-	if c.Name != "tracker_session" {
-		t.Fatalf("cookie name = %q; want tracker_session (a shared name would clash with other Beacon apps on the same host)", c.Name)
+	if c.Name != "ledger_session" {
+		t.Fatalf("cookie name = %q; want ledger_session (a shared name would clash with other Beacon apps on the same host)", c.Name)
 	}
 	if !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != "/" {
 		t.Fatalf("cookie flags wrong: %+v", c)

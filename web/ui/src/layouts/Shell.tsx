@@ -75,18 +75,18 @@ function LogoutButton() {
   );
 }
 
-export default function TrackerShell() {
+export default function LedgerShell() {
   useEffect(() => {
     applyTheme();
   }, []);
 
   return (
     <Shell
-      appName="Tracker"
+      appName="Ledger"
       appIcon={<AppIcon />}
       mainNav={mainNav}
       settingsNav={settingsNav}
-      collapsedStorageKey="tracker-sidebar-collapsed"
+      collapsedStorageKey="ledger-sidebar-collapsed"
       sidebarFooterExtras={<LogoutButton />}
     />
   );

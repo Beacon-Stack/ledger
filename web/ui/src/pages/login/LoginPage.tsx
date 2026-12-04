@@ -38,7 +38,7 @@ export default function LoginPage() {
         if (s.authenticated) window.location.replace(nextPath());
         else setStatus(s);
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not reach Tracker."));
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not reach Ledger."));
   }, []);
 
   async function onSubmit(e: FormEvent) {
@@ -96,8 +96,8 @@ export default function LoginPage() {
 
         {noLogin && (
           <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--color-text-secondary)" }}>
-            Tracker only accepts connections from your local network until you set a username and
-            password. Open Tracker from a device on your network and go to{" "}
+            Ledger only accepts connections from your local network until you set a username and
+            password. Open Ledger from a device on your network and go to{" "}
             <strong>Settings → Security</strong>.
           </p>
         )}

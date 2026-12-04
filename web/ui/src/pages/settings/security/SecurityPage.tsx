@@ -82,7 +82,7 @@ function ApiKeyCard() {
 export default function SecurityPage() {
   return (
     <div style={{ padding: 24, maxWidth: 900 }}>
-      <PageHeader title="Security" description="Who can open Tracker, and the key other apps use to reach it." />
+      <PageHeader title="Security" description="Who can open Ledger, and the key other apps use to reach it." />
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <SecuritySection />
         <ApiKeyCard />

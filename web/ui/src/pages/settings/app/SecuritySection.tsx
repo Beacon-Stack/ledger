@@ -120,7 +120,7 @@ export default function SecuritySection() {
         </label>
         <p style={hint}>
           {required === "disabled_for_local"
-            ? "Devices on your own network open Tracker without logging in when they use its IP address or a local name (like nas.local). Anyone else needs the username and password below. If Tracker is behind a reverse proxy, choose Enabled, or list the proxy under server.trusted_proxies in config.yaml."
+            ? "Devices on your own network open Ledger without logging in when they use its IP address or a local name (like nas.local). Anyone else needs the username and password below. If Ledger is behind a reverse proxy, choose Enabled, or list the proxy under server.trusted_proxies in config.yaml."
             : "Everyone has to log in, including devices on your own network."}
         </p>
 
@@ -164,7 +164,7 @@ export default function SecuritySection() {
           </label>
         )}
         {saved !== null && !saved.username && (
-          <p style={hint}>No login is set up, so Tracker can only be reached from your local network.</p>
+          <p style={hint}>No login is set up, so Ledger can only be reached from your local network.</p>
         )}
         <p style={hint}>Scripts and other apps keep using the API key below.</p>
 

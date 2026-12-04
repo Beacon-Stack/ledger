@@ -1,9 +1,9 @@
-## Tracker Makefile
+## Ledger Makefile
 
-MODULE  := github.com/beacon-stack/tracker
-BINARY  := tracker
+MODULE  := github.com/beacon-stack/ledger
+BINARY  := ledger
 BIN_DIR := ./bin
-CMD     := ./cmd/tracker
+CMD     := ./cmd/ledger
 
 VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 BUILD_TIME := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -11,12 +11,12 @@ LDFLAGS    := -ldflags "\
   -X $(MODULE)/internal/version.Version=$(VERSION) \
   -X $(MODULE)/internal/version.BuildTime=$(BUILD_TIME)"
 
-IMAGE ?= ghcr.io/beacon-stack/tracker
+IMAGE ?= ghcr.io/beacon-stack/ledger
 
 .PHONY: build run dev web test test/race test/frontend lint typecheck check \
         generate clean docker help
 
-## build: Compile the binary into ./bin/tracker (run `make web` first to include the UI)
+## build: Compile the binary into ./bin/ledger (run `make web` first to include the UI)
 build:
 	@mkdir -p $(BIN_DIR)
 	go build $(LDFLAGS) -o $(BIN_DIR)/$(BINARY) $(CMD)

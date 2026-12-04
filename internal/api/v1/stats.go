@@ -9,7 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/beacon-stack/tracker/internal/core/plays"
+	"github.com/beacon-stack/ledger/internal/core/plays"
 )
 
 type amountBody struct {

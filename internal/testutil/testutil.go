@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/beacon-stack/tracker/internal/config"
-	"github.com/beacon-stack/tracker/internal/db"
+	"github.com/beacon-stack/ledger/internal/config"
+	"github.com/beacon-stack/ledger/internal/db"
 )
 
 // DB opens a migrated database in a temp folder.
 func DB(t *testing.T) *sql.DB {
 	t.Helper()
-	d, err := db.Open(config.DatabaseConfig{Path: filepath.Join(t.TempDir(), "tracker.db")})
+	d, err := db.Open(config.DatabaseConfig{Path: filepath.Join(t.TempDir(), "ledger.db")})
 	if err != nil {
 		t.Fatal(err)
 	}

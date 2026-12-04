@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/beacon-stack/tracker/internal/core/plextest"
-	"github.com/beacon-stack/tracker/internal/testutil"
+	"github.com/beacon-stack/ledger/internal/core/plextest"
+	"github.com/beacon-stack/ledger/internal/testutil"
 )
 
 // env is a Service wired to a fake Plex server that holds one movie and
