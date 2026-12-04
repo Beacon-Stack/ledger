@@ -18,6 +18,7 @@ const connected: MediaServer = {
 
 const movie: Play = {
   id: "p1",
+  title_id: "t1",
   watched_at: "2026-11-30T20:00:00Z",
   person_id: "sam",
   person_name: "Sam",
@@ -31,6 +32,8 @@ const movie: Play = {
 
 const episode: Play = {
   id: "p2",
+  title_id: "t2",
+  show_key: "300",
   watched_at: "2026-11-29T20:00:00Z",
   person_id: "dana",
   person_name: "Dana",

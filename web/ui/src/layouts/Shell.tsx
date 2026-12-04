@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { FileText, History, LogOut, MonitorPlay, Server, ShieldCheck } from "lucide-react";
+import { FileText, History, LayoutDashboard, LogOut, MonitorPlay, Server, ShieldCheck } from "lucide-react";
 import Shell, { type NavItem } from "@beacon-shared/Shell";
 import { applyTheme } from "@/theme";
 import { getAuthStatus, logout } from "@/lib/auth";
 
-const mainNav: NavItem[] = [{ to: "/", icon: History, label: "History" }];
+const mainNav: NavItem[] = [
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/history", icon: History, label: "History" },
+];
 
 const settingsNav: NavItem[] = [
   { to: "/settings/server", icon: MonitorPlay, label: "Media Server" },
