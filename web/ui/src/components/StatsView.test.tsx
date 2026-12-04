@@ -94,6 +94,32 @@ const playing: Playing = {
   resolution: "1080",
 };
 
+const slicePlays = [
+  {
+    id: "p1",
+    watched_at: "2026-11-30T20:00:00Z",
+    person_id: "sam",
+    person_name: "Sam",
+    kind: "movie",
+    title: "Heat",
+    year: 1995,
+    title_id: "t1",
+  },
+  {
+    id: "p2",
+    watched_at: "2026-11-30T16:00:00Z",
+    person_id: "dana",
+    person_name: "Dana",
+    kind: "episode",
+    title: "Failure's Contagious",
+    show_title: "Slow Horses",
+    season: 1,
+    episode: 1,
+    title_id: "t2",
+    show_key: "300",
+  },
+];
+
 function renderWith(
   ui: React.ReactNode,
   now: Playing[] = [],
@@ -105,6 +131,9 @@ function renderWith(
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       requested.push(url);
+      if (url.startsWith("/api/v1/stats/plays")) {
+        return new Response(JSON.stringify({ plays: slicePlays }));
+      }
       if (url.startsWith("/api/v1/stats"))
         return new Response(JSON.stringify(data));
       if (url.startsWith("/api/v1/people")) {
@@ -221,6 +250,50 @@ describe("StatsView", () => {
     expect(
       await screen.findByRole("heading", { name: "Who watched" }),
     ).toBeInTheDocument();
+  });
+
+  it("lists what was played in a column when it is chosen, and closes again", async () => {
+    const requested = renderWith(<StatsView />);
+    await screen.findByText("Plays in the last 90 days");
+
+    const plot = screen.getByRole("group", { name: "Plays per day" });
+    plot.focus();
+    await userEvent.keyboard("{ArrowRight}{Enter}");
+
+    const panel = await screen.findByRole("region", { name: /^Played / });
+    await vi.waitFor(() => expect(within(panel).getByRole("heading")).toHaveTextContent("2 plays"));
+    expect(within(panel).getByRole("link", { name: /Heat/ })).toHaveAttribute(
+      "href",
+      "/movies/t1",
+    );
+    expect(
+      within(panel).getByRole("link", { name: /Slow Horses/ }),
+    ).toHaveAttribute("href", "/shows/300");
+    expect(
+      within(panel).getByText("S01E01 · Failure's Contagious"),
+    ).toBeInTheDocument();
+    expect(
+      requested.some(
+        (u) =>
+          u.includes("/stats/plays") &&
+          u.includes("days=90") &&
+          u.includes("bucket=2026-11-30"),
+      ),
+    ).toBe(true);
+
+    // The same column again closes it; so does changing the period.
+    await userEvent.keyboard("{Enter}");
+    expect(
+      screen.queryByRole("region", { name: /^Played / }),
+    ).not.toBeInTheDocument();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("region", { name: /^Played / });
+    await userEvent.click(screen.getByRole("button", { name: "All time" }));
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: /^Played / }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("offers no choice of person on a page that is about one", async () => {

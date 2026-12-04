@@ -56,6 +56,7 @@ export function formatHour(hour: number): string {
 }
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export function pad2(n: number | undefined): string {
   return String(n ?? 0).padStart(2, "0");

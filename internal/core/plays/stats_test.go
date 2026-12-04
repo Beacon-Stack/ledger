@@ -307,3 +307,58 @@ func TestImage(t *testing.T) {
 		t.Errorf("picture requests = %d; want 1", n)
 	}
 }
+
+// Every column of every chart lists exactly the plays its bar counted.
+func TestSlice_MatchesTheBars(t *testing.T) {
+	e := newEnv(t)
+	e.connect(t)
+	e.threePlays()
+	e.read(t, false)
+	ctx := context.Background()
+	ny, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, f := range []StatsFilter{{}, {Loc: ny}, {Days: 1}, {Days: 90}, {Days: 90, Loc: ny}} {
+		st, err := e.svc.Stats(ctx, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := func(sf SliceFilter) int {
+			t.Helper()
+			sf.StatsFilter = f
+			got, err := e.svc.Slice(ctx, sf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return len(got)
+		}
+		for _, b := range st.Buckets {
+			if got := count(SliceFilter{Bucket: b.Start}); got != b.Plays() {
+				t.Errorf("%+v bucket %s: %d plays listed, bar shows %d", f, b.Start, got, b.Plays())
+			}
+		}
+		for i, d := range st.Weekdays {
+			if got := count(SliceFilter{Weekday: &i}); got != d.Plays() {
+				t.Errorf("%+v weekday %d: %d plays listed, bar shows %d", f, i, got, d.Plays())
+			}
+		}
+		for i, h := range st.Hours {
+			if got := count(SliceFilter{Hour: &i}); got != h.Plays() {
+				t.Errorf("%+v hour %d: %d plays listed, bar shows %d", f, i, got, h.Plays())
+			}
+		}
+	}
+
+	// What a listed play carries.
+	monday := 0
+	got, err := e.svc.Slice(ctx, SliceFilter{Weekday: &monday})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].ShowTitle != "Slow Horses" || got[0].ShowKey != "300" || got[0].PersonName != "Dana" ||
+		got[0].Poster != "/library/metadata/300/thumb/1700000003" || got[1].Title != "Heat" || got[1].TitleID == "" {
+		t.Errorf("Monday's plays = %+v", got)
+	}
+}

@@ -142,6 +142,38 @@ export function useStats(days: number, personId = "") {
   });
 }
 
+/** One play behind a chart column. Mirrors slicePlayBody. */
+export interface SlicePlay {
+  id: string;
+  watched_at: string;
+  person_id: string;
+  person_name: string;
+  kind: "movie" | "episode";
+  title: string;
+  year?: number;
+  show_title?: string;
+  season?: number;
+  episode?: number;
+  title_id: string;
+  show_key?: string;
+  poster?: string;
+  player_name?: string;
+}
+
+/** Which column of which chart: "bucket=2026-11-30", "weekday=0", "hour=21". */
+export type SliceParam = `bucket=${string}` | `weekday=${number}` | `hour=${number}`;
+
+/** The plays one chart column counted, for the same period and person. */
+export function useSlice(days: number, personId: string, slice: SliceParam | null) {
+  const params = new URLSearchParams({ days: String(days), tz: timeZone() });
+  if (personId) params.set("person_id", personId);
+  return useQuery({
+    queryKey: ["stats-plays", days, personId, slice],
+    queryFn: () => apiFetch<{ plays: SlicePlay[] }>(`/stats/plays?${params.toString()}&${slice ?? ""}`),
+    enabled: slice !== null,
+  });
+}
+
 export function useNow() {
   return useQuery({
     queryKey: ["now"],

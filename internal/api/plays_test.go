@@ -164,6 +164,24 @@ func TestStatsAndImage(t *testing.T) {
 		t.Fatalf("top movies = %s", body)
 	}
 
+	// The play is on Monday evening in New York and on Tuesday in UTC;
+	// the list behind a column uses the zone the chart was drawn in.
+	if _, body := e.do(t, "GET", "/api/v1/stats/plays?weekday=0&tz=America/New_York", keyHeader(), ""); !strings.Contains(body, `"title":"Heat"`) {
+		t.Errorf("Monday in New York: %s", body)
+	}
+	if _, body := e.do(t, "GET", "/api/v1/stats/plays?weekday=0", keyHeader(), ""); !strings.Contains(body, `"plays":[]`) {
+		t.Errorf("Monday in UTC: %s", body)
+	}
+	if _, body := e.do(t, "GET", "/api/v1/stats/plays?hour=19&tz=America/New_York", keyHeader(), ""); !strings.Contains(body, `"person_name":"Sam"`) {
+		t.Errorf("seven in the evening: %s", body)
+	}
+	if _, body := e.do(t, "GET", "/api/v1/stats/plays?bucket=2026-11-30&tz=America/New_York", keyHeader(), ""); !strings.Contains(body, `"title":"Heat"`) {
+		t.Errorf("30 November: %s", body)
+	}
+	if resp, _ := e.do(t, "GET", "/api/v1/stats/plays", keyHeader(), ""); resp.StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("GET /stats/plays with no column = %d; want 422", resp.StatusCode)
+	}
+
 	if resp, body := e.do(t, "GET", "/api/v1/movies/"+st.TopMovies[0].Key, keyHeader(), ""); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"person_name":"Sam"`) {
 		t.Errorf("GET /movies/{id} = %d: %s", resp.StatusCode, body)
 	}

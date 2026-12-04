@@ -27,6 +27,10 @@ interface ColumnChartProps {
   /** Turns an axis value into a short label. */
   formatTick?: (value: number) => string;
   height?: number;
+  /** The column whose details are open below the chart, if any. */
+  selected?: number | null;
+  /** Called with a column's index when it is clicked, or chosen with Enter. */
+  onSelect?: (index: number) => void;
 }
 
 const AXIS = 34;
@@ -36,7 +40,16 @@ const AXIS = 34;
  * chart shows every series' value for that column; the same numbers are
  * in a table for screen readers.
  */
-export default function ColumnChart({ title, series, columns, format, formatTick, height = 170 }: ColumnChartProps) {
+export default function ColumnChart({
+  title,
+  series,
+  columns,
+  format,
+  formatTick,
+  height = 170,
+  selected = null,
+  onSelect,
+}: ColumnChartProps) {
   const [active, setActive] = useState<number | null>(null);
 
   const totals = columns.map((c) => c.values.reduce((a, b) => a + b, 0));
@@ -83,6 +96,7 @@ export default function ColumnChart({ title, series, columns, format, formatTick
             if (e.key === "ArrowRight") move(1);
             else if (e.key === "ArrowLeft") move(-1);
             else if (e.key === "Escape") setActive(null);
+            else if ((e.key === "Enter" || e.key === " ") && onSelect && active !== null) onSelect(active);
             else return;
             e.preventDefault();
           }}
@@ -111,14 +125,18 @@ export default function ColumnChart({ title, series, columns, format, formatTick
                 key={c.key}
                 onPointerEnter={() => setActive(i)}
                 onPointerDown={() => setActive(i)}
+                onClick={onSelect ? () => onSelect(i) : undefined}
+                data-selected={selected === i || undefined}
                 style={{
+                  cursor: onSelect ? "pointer" : undefined,
+                  boxShadow: selected === i ? "inset 0 0 0 1px var(--color-border-strong)" : undefined,
                   flex: 1,
                   minWidth: 0,
                   display: "flex",
                   flexDirection: "column-reverse",
                   alignItems: "center",
                   gap: 2,
-                  background: active === i ? "var(--color-bg-elevated)" : "transparent",
+                  background: selected === i ? "var(--color-bg-subtle)" : active === i ? "var(--color-bg-elevated)" : "transparent",
                   borderRadius: 4,
                 }}
               >
@@ -174,6 +192,11 @@ export default function ColumnChart({ title, series, columns, format, formatTick
                   <span style={{ color: "var(--color-text-secondary)" }}>{s.label.toLowerCase()}</span>
                 </div>
               ))}
+              {onSelect && (
+                <div style={{ color: "var(--color-text-muted)", marginTop: 4, fontSize: 11 }}>
+                  {selected === active ? "Click to close" : "Click to see what was played"}
+                </div>
+              )}
             </div>
           )}
         </div>

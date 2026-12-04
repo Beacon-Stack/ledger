@@ -162,6 +162,7 @@ var protectedEndpoints = []struct{ method, path string }{
 	{"GET", "/api/v1/people"},
 	{"GET", "/api/v1/coverage"},
 	{"GET", "/api/v1/stats"},
+	{"GET", "/api/v1/stats/plays?hour=3"},
 	{"GET", "/api/v1/now"},
 	{"GET", "/api/v1/movies/abc"},
 	{"GET", "/api/v1/shows/300"},

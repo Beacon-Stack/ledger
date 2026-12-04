@@ -111,6 +111,49 @@ type statsOutput struct {
 	}
 }
 
+// The first three fields repeat statsInput: huma does not read query
+// parameters from an embedded struct.
+type slicePlaysInput struct {
+	PersonID string `query:"person_id" doc:"Only this person's plays"`
+	Days     int    `query:"days" default:"0" minimum:"0" maximum:"3660" doc:"How many days back from today; 0 is everything"`
+	TZ       string `query:"tz" doc:"Time zone, as for /stats" maxLength:"64"`
+	Bucket   string `query:"bucket" doc:"A column of the over-time chart: its start, YYYY-MM-DD" maxLength:"10"`
+	Weekday  int    `query:"weekday" default:"-1" minimum:"-1" maximum:"6" doc:"A column of the weekday chart, 0 for Monday; -1 for none"`
+	Hour     int    `query:"hour" default:"-1" minimum:"-1" maximum:"23" doc:"A column of the hour chart; -1 for none"`
+}
+
+type slicePlayBody struct {
+	ID         string `json:"id"`
+	WatchedAt  string `json:"watched_at" doc:"RFC3339 UTC"`
+	PersonID   string `json:"person_id"`
+	PersonName string `json:"person_name"`
+	Kind       string `json:"kind" enum:"movie,episode"`
+	Title      string `json:"title"`
+	Year       int64  `json:"year,omitempty"`
+	ShowTitle  string `json:"show_title,omitempty"`
+	Season     int64  `json:"season,omitempty"`
+	Episode    int64  `json:"episode,omitempty"`
+	TitleID    string `json:"title_id"`
+	ShowKey    string `json:"show_key,omitempty"`
+	Poster     string `json:"poster,omitempty" doc:"Path for /image"`
+	PlayerName string `json:"player_name,omitempty"`
+}
+
+type slicePlaysOutput struct {
+	Body struct {
+		Plays []slicePlayBody `json:"plays" doc:"Newest first"`
+	}
+}
+
+func location(tz string) *time.Location {
+	if tz != "" {
+		if l, err := time.LoadLocation(tz); err == nil {
+			return l
+		}
+	}
+	return time.UTC
+}
+
 type playingBody struct {
 	Key         string `json:"key"`
 	Kind        string `json:"kind" enum:"movie,episode"`
@@ -206,13 +249,7 @@ func RegisterStatsRoutes(api huma.API, deps PlayDeps) {
 		Summary:     "Summarise what was watched in a period",
 		Tags:        []string{"Plays"},
 	}, func(ctx context.Context, in *statsInput) (*statsOutput, error) {
-		loc := time.UTC
-		if in.TZ != "" {
-			if l, err := time.LoadLocation(in.TZ); err == nil {
-				loc = l
-			}
-		}
-		st, err := deps.Plays.Stats(ctx, plays.StatsFilter{PersonID: in.PersonID, Days: in.Days, Loc: loc})
+		st, err := deps.Plays.Stats(ctx, plays.StatsFilter{PersonID: in.PersonID, Days: in.Days, Loc: location(in.TZ)})
 		if err != nil {
 			return nil, huma.NewError(http.StatusInternalServerError, "could not summarise the plays", err)
 		}
@@ -239,6 +276,43 @@ func RegisterStatsRoutes(api huma.API, deps PlayDeps) {
 		b.Players = make([]topPlayerBody, 0, len(st.Players))
 		for _, p := range st.Players {
 			b.Players = append(b.Players, topPlayerBody{Name: p.Name, Platform: p.Platform, Amount: toAmount(p.Amount)})
+		}
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-stats-plays",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/stats/plays",
+		Summary:     "The plays behind one column of a chart",
+		Description: "Takes the same person, days and time zone as /stats, and one of bucket, weekday or hour.",
+		Tags:        []string{"Plays"},
+	}, func(ctx context.Context, in *slicePlaysInput) (*slicePlaysOutput, error) {
+		f := plays.SliceFilter{
+			StatsFilter: plays.StatsFilter{PersonID: in.PersonID, Days: in.Days, Loc: location(in.TZ)},
+			Bucket:      in.Bucket,
+		}
+		if in.Weekday >= 0 {
+			f.Weekday = &in.Weekday
+		}
+		if in.Hour >= 0 {
+			f.Hour = &in.Hour
+		}
+		if f.Bucket == "" && f.Weekday == nil && f.Hour == nil {
+			return nil, huma.NewError(http.StatusUnprocessableEntity, "Give one of bucket, weekday or hour.")
+		}
+		rows, err := deps.Plays.Slice(ctx, f)
+		if err != nil {
+			return nil, huma.NewError(http.StatusInternalServerError, "could not list the plays", err)
+		}
+		out := &slicePlaysOutput{}
+		out.Body.Plays = make([]slicePlayBody, 0, len(rows))
+		for _, p := range rows {
+			out.Body.Plays = append(out.Body.Plays, slicePlayBody{
+				ID: p.ID, WatchedAt: rfc3339(p.WatchedAt), PersonID: p.PersonID, PersonName: p.PersonName,
+				Kind: p.Kind, Title: p.Title, Year: p.Year, ShowTitle: p.ShowTitle, Season: p.Season, Episode: p.Episode,
+				TitleID: p.TitleID, ShowKey: p.ShowKey, Poster: p.Poster, PlayerName: p.PlayerName,
+			})
 		}
 		return out, nil
 	})
