@@ -31,6 +31,12 @@ export interface Play {
   matched: boolean;
   player_name?: string;
   player_platform?: string;
+  /** For /movies/{id} when the play is of a movie. */
+  title_id: string;
+  /** For /shows/{key}; episodes only. */
+  show_key?: string;
+  /** Picture path: the movie's poster, or the show's. */
+  poster?: string;
 }
 
 export interface PlayList {

@@ -110,6 +110,7 @@ func (e *testEnv) configWritten() bool {
 // read and closed by do().
 type result struct {
 	StatusCode int
+	Header     http.Header
 	cookies    []*http.Cookie
 }
 
@@ -130,7 +131,7 @@ func (e *testEnv) do(t *testing.T, method, path string, hdr map[string]string, b
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
-	return result{StatusCode: resp.StatusCode, cookies: resp.Cookies()}, string(b)
+	return result{StatusCode: resp.StatusCode, Header: resp.Header, cookies: resp.Cookies()}, string(b)
 }
 
 // wsDial attempts a WebSocket handshake and returns the HTTP status of
@@ -160,6 +161,11 @@ var protectedEndpoints = []struct{ method, path string }{
 	{"GET", "/api/v1/plays"},
 	{"GET", "/api/v1/people"},
 	{"GET", "/api/v1/coverage"},
+	{"GET", "/api/v1/stats"},
+	{"GET", "/api/v1/now"},
+	{"GET", "/api/v1/movies/abc"},
+	{"GET", "/api/v1/shows/300"},
+	{"GET", "/api/v1/image?path=/library/metadata/1/thumb/2&size=poster"},
 	{"GET", "/api/openapi.json"},
 	{"GET", "/api/docs"},
 	// Unknown /api paths must not reveal which routes exist.

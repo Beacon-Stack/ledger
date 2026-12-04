@@ -87,6 +87,23 @@ The token is stored as entered, in the database (file mode 600).
 - A rating key goes into a request path, so only digits are accepted
   (`TestItem_RejectsKeysThatAreNotNumbers`).
 
+## Regression guard: pictures
+
+`GET /api/v1/image` fetches from the media server with the stored token.
+It accepts only `/library/metadata/<n>/(thumb|art)/<n>` and two fixed
+sizes (`plex.ValidImagePath`, `plays.ImageSize`), so it cannot be turned
+into a way to read anything else from Plex. `TestImage` holds the list
+of paths that must be refused before any request is made. Don't widen
+the pattern without adding to that list.
+
+## Charts
+
+Episodes and movies keep the same two colours on every chart
+(`--chart-episodes`, `--chart-movies`; set per light or dark theme in
+`theme.ts`). The pairs were checked for colour-blind separation; don't
+swap in theme accent colours. Time watched is the running time of
+finished plays, not measured viewing time; keep labels saying so.
+
 ## Regression guard: API authentication
 
 The auth middleware is ported from Pilot, where `Sec-Fetch-Site:

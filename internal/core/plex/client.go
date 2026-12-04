@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -228,6 +229,13 @@ type Item struct {
 	TMDBID        int64
 	TVDBID        int64
 	IMDBID        string
+	// Paths of the item's pictures on the server, for Image. Thumb is the
+	// item's own (a movie's or show's poster, an episode's still),
+	// ShowThumb the show's poster for an episode, Art the wide
+	// background (the show's, for an episode).
+	Thumb     string
+	ShowThumb string
+	Art       string
 }
 
 type itemXML struct {
@@ -241,6 +249,10 @@ type itemXML struct {
 	Index                int    `xml:"index,attr"`
 	Duration             int64  `xml:"duration,attr"`
 	GUID                 string `xml:"guid,attr"`
+	Thumb                string `xml:"thumb,attr"`
+	Art                  string `xml:"art,attr"`
+	GrandparentThumb     string `xml:"grandparentThumb,attr"`
+	GrandparentArt       string `xml:"grandparentArt,attr"`
 	Guids                []struct {
 		ID string `xml:"id,attr"`
 	} `xml:"Guid"`
@@ -278,6 +290,12 @@ func (c *Client) Item(ctx context.Context, ratingKey string) (Item, error) {
 		Season:        x.ParentIndex,
 		Episode:       x.Index,
 		Duration:      time.Duration(x.Duration) * time.Millisecond,
+		Thumb:         x.Thumb,
+		ShowThumb:     x.GrandparentThumb,
+		Art:           x.Art,
+	}
+	if x.GrandparentArt != "" {
+		item.Art = x.GrandparentArt
 	}
 	for _, g := range x.Guids {
 		scheme, id, ok := strings.Cut(g.ID, "://")
@@ -366,6 +384,157 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 	out := make([]Device, 0, len(page.Devices))
 	for _, d := range page.Devices {
 		out = append(out, Device{ID: d.ID, Name: d.Name, Platform: d.Platform})
+	}
+	return out, nil
+}
+
+// imagePath is the only shape of picture path Image will ask the server
+// for: an item's poster or background, as Item and Sessions return them.
+var imagePath = regexp.MustCompile(`^/library/metadata/\d{1,20}/(thumb|art)/\d{1,20}$`)
+
+// ValidImagePath reports whether path is a picture path Image accepts.
+func ValidImagePath(path string) bool { return imagePath.MatchString(path) }
+
+// maxImage caps how large a picture is accepted.
+const maxImage = 4 << 20
+
+// Image fetches the picture at path (from Item or Sessions), scaled by
+// the server to fit width by height, and returns it with its content type.
+func (c *Client) Image(ctx context.Context, path string, width, height int) ([]byte, string, error) {
+	if !ValidImagePath(path) {
+		return nil, "", fmt.Errorf("plex: %q is not a picture path", path)
+	}
+	q := url.Values{}
+	q.Set("width", strconv.Itoa(width))
+	q.Set("height", strconv.Itoa(height))
+	q.Set("minSize", "1")
+	q.Set("upscale", "1")
+	q.Set("url", path)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/photo/:/transcode?"+q.Encode(), nil)
+	if err != nil {
+		return nil, "", fmt.Errorf("plex: building request: %w", err)
+	}
+	req.Header.Set("X-Plex-Token", c.token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, "", fmt.Errorf("plex: %w", err)
+	}
+	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		return nil, "", ErrUnauthorized
+	case http.StatusNotFound:
+		return nil, "", ErrNotFound
+	default:
+		return nil, "", fmt.Errorf("plex: the picture request answered %d", resp.StatusCode)
+	}
+	ctype := resp.Header.Get("Content-Type")
+	if !strings.HasPrefix(ctype, "image/") {
+		return nil, "", fmt.Errorf("plex: the picture request answered with %q", ctype)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxImage+1))
+	if err != nil {
+		return nil, "", fmt.Errorf("plex: reading the picture: %w", err)
+	}
+	if len(data) > maxImage {
+		return nil, "", errors.New("plex: the picture is too large")
+	}
+	return data, ctype, nil
+}
+
+// Session is something playing on the server right now.
+type Session struct {
+	// Key is the server's id for the playback session.
+	Key           string
+	RatingKey     string
+	Kind          string // "movie", "episode", or something else
+	Title         string
+	Year          int
+	ShowTitle     string
+	ShowRatingKey string
+	Season        int
+	Episode       int
+	Duration      time.Duration
+	Position      time.Duration
+	Thumb         string
+	ShowThumb     string
+	Art           string
+	AccountID     int64
+	PersonName    string
+	PlayerName    string
+	Platform      string
+	// State is "playing", "paused" or "buffering".
+	State string
+	// Transcoding is true when the server is converting the video for
+	// the player rather than sending the file as it is.
+	Transcoding bool
+	Resolution  string
+}
+
+// Sessions lists what is playing now.
+func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
+	var page struct {
+		XMLName xml.Name `xml:"MediaContainer"`
+		Videos  []struct {
+			itemXML
+			SessionKey string `xml:"sessionKey,attr"`
+			ViewOffset int64  `xml:"viewOffset,attr"`
+			User       struct {
+				ID    int64  `xml:"id,attr"`
+				Title string `xml:"title,attr"`
+			} `xml:"User"`
+			Player struct {
+				Title    string `xml:"title,attr"`
+				Platform string `xml:"platform,attr"`
+				Product  string `xml:"product,attr"`
+				State    string `xml:"state,attr"`
+			} `xml:"Player"`
+			Transcode *struct {
+				VideoDecision string `xml:"videoDecision,attr"`
+			} `xml:"TranscodeSession"`
+			Media []struct {
+				VideoResolution string `xml:"videoResolution,attr"`
+			} `xml:"Media"`
+		} `xml:"Video"`
+	}
+	if err := c.get(ctx, "/status/sessions", nil, &page); err != nil {
+		return nil, err
+	}
+	out := make([]Session, 0, len(page.Videos))
+	for _, v := range page.Videos {
+		s := Session{
+			Key:           v.SessionKey,
+			RatingKey:     v.RatingKey,
+			Kind:          v.Type,
+			Title:         v.Title,
+			Year:          v.Year,
+			ShowTitle:     v.GrandparentTitle,
+			ShowRatingKey: v.GrandparentRatingKey,
+			Season:        v.ParentIndex,
+			Episode:       v.Index,
+			Duration:      time.Duration(v.Duration) * time.Millisecond,
+			Position:      time.Duration(v.ViewOffset) * time.Millisecond,
+			Thumb:         v.Thumb,
+			ShowThumb:     v.GrandparentThumb,
+			Art:           v.Art,
+			AccountID:     v.User.ID,
+			PersonName:    v.User.Title,
+			PlayerName:    v.Player.Title,
+			Platform:      v.Player.Platform,
+			State:         v.Player.State,
+			Transcoding:   v.Transcode != nil && v.Transcode.VideoDecision == "transcode",
+		}
+		if v.GrandparentArt != "" {
+			s.Art = v.GrandparentArt
+		}
+		if s.PlayerName == "" {
+			s.PlayerName = v.Player.Product
+		}
+		if len(v.Media) > 0 {
+			s.Resolution = v.Media[0].VideoResolution
+		}
+		out = append(out, s)
 	}
 	return out, nil
 }

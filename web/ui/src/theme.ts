@@ -525,6 +525,10 @@ function applyPreset(preset: ThemePreset): void {
   root.style.setProperty("--color-text-primary", v["text-primary"]);
   root.style.setProperty("--color-text-secondary", v["text-secondary"]);
   root.style.setProperty("--color-text-muted", v["text-muted"]);
+  // Chart colours are chosen per mode to stay apart from each other and
+  // from the page behind them, for colour-blind readers too.
+  root.style.setProperty("--chart-episodes", preset.mode === "dark" ? "#338ced" : "#257de0");
+  root.style.setProperty("--chart-movies", preset.mode === "dark" ? "#e76624" : "#f47230");
   root.style.setProperty("--color-success", v["success"]);
   root.style.setProperty("--color-warning", v["warning"]);
   root.style.setProperty("--color-danger", v["danger"]);

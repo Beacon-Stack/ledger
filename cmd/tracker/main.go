@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+	_ "time/tzdata" // days and hours are counted in the viewer's zone; a container may have no zone list
 
 	beaconlog "github.com/beacon-stack/pulse/pkg/log"
 	"github.com/beacon-stack/pulse/pkg/log/plugins/file"

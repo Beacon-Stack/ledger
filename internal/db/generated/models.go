@@ -64,4 +64,8 @@ type Title struct {
 	DurationMs    int64  `json:"durationMs"`
 	Matched       bool   `json:"matched"`
 	CreatedAt     string `json:"createdAt"`
+	Thumb         string `json:"thumb"`
+	ShowThumb     string `json:"showThumb"`
+	Art           string `json:"art"`
+	ArtworkAt     string `json:"artworkAt"`
 }

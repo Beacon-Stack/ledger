@@ -10,13 +10,22 @@ registers with [Pulse](https://github.com/beacon-stack/pulse) so
 
 "Tracker" is a working name.
 
-> **Status: early development.** Tracker records completed plays and shows
-> them. It does not yet show what is playing right now, how far a stopped
-> play got, or any statistics, and Pilot and Prism do not ask it anything
-> yet.
+> **Status: early development.** Tracker records completed plays, shows
+> what is playing now, and summarises it all. It does not yet record how
+> far a stopped play got or how long a play really took, and Pilot and
+> Prism do not ask it anything yet.
 
 ## What works now
 
+- **Dashboard**: what is playing right now, then for the last 7, 30 or 90
+  days or all time: plays and running time, week by week, by day of the
+  week and by hour, the most watched shows and movies with their posters,
+  and who watched on what. Count by plays or by time.
+- **A page per person, movie and show**: one person's summary; who
+  watched a movie and when; which episodes of a show have been played,
+  and how often.
+- **Posters and backdrops** come from Plex through Tracker, so the
+  browser never needs the Plex token.
 - **History**: every completed play of a movie or episode, newest first,
   with who watched it and on which player. Filter by person, by movies or
   episodes, or by title.

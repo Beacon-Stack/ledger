@@ -6,7 +6,10 @@ import "./index.css";
 import { ConfirmProvider } from "@beacon-shared/ConfirmDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Shell from "@/layouts/Shell";
+import DashboardPage from "@/pages/dashboard/DashboardPage";
 import HistoryPage from "@/pages/history/HistoryPage";
+import PersonPage from "@/pages/person/PersonPage";
+import TitlePage from "@/pages/title/TitlePage";
 import LoginPage from "@/pages/login/LoginPage";
 import ServerPage from "@/pages/settings/server/ServerPage";
 import SecurityPage from "@/pages/settings/security/SecurityPage";
@@ -26,7 +29,11 @@ export default function App() {
             <Routes>
               <Route path="login" element={<LoginPage />} />
               <Route element={<Shell />}>
-                <Route index element={<HistoryPage />} />
+                <Route index element={<DashboardPage />} />
+                <Route path="history" element={<HistoryPage />} />
+                <Route path="people/:id" element={<PersonPage />} />
+                <Route path="movies/:key" element={<TitlePage kind="movie" />} />
+                <Route path="shows/:key" element={<TitlePage kind="show" />} />
                 <Route path="settings/server" element={<ServerPage />} />
                 <Route path="settings/security" element={<SecurityPage />} />
                 <Route path="settings/system" element={<SystemPage />} />

@@ -117,3 +117,72 @@ func TestPlays_ListAndCoverage(t *testing.T) {
 		t.Errorf("coverage after a read: %s", cov)
 	}
 }
+
+func TestStatsAndImage(t *testing.T) {
+	e := newTestEnv(t, routerTestKey)
+	plex := plextest.New(t)
+	e.plays.SetHTTPClient(plex.Client())
+	plex.Items["100"] = plextest.MovieItem("100", "Heat", 1995, 949)
+	plex.History = []plextest.Play{
+		{HistoryKey: "/h/1", RatingKey: "100", Kind: "movie", Title: "Heat", ViewedAt: 1796086505, AccountID: 1, DeviceID: 4},
+	}
+	if resp, body := e.do(t, "PUT", "/api/v1/server", keyHeader(), `{"url":"`+plex.URL+`","token":"`+plextest.Token+`"}`); resp.StatusCode != http.StatusOK {
+		t.Fatalf("PUT /server = %d: %s", resp.StatusCode, body)
+	}
+	if _, err := e.plays.Read(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+
+	_, body := e.do(t, "GET", "/api/v1/stats?tz=America/New_York", keyHeader(), "")
+	var st struct {
+		From  string `json:"from"`
+		Total struct {
+			Plays   int `json:"plays"`
+			Minutes int `json:"minutes"`
+		} `json:"total"`
+		Weekdays []struct {
+			Movies struct{ Plays int } `json:"movies"`
+		} `json:"weekdays"`
+		Hours []struct {
+			Movies struct{ Plays int } `json:"movies"`
+		} `json:"hours"`
+		TopMovies []struct {
+			Key    string `json:"key"`
+			Title  string `json:"title"`
+			Poster string `json:"poster"`
+		} `json:"top_movies"`
+	}
+	if err := json.Unmarshal([]byte(body), &st); err != nil {
+		t.Fatalf("%v: %s", err, body)
+	}
+	// 00:55 UTC on 1 December is 19:55 on Monday 30 November in New York.
+	if st.From != "2026-11-30" || st.Total.Plays != 1 || st.Total.Minutes != 120 ||
+		len(st.Weekdays) != 7 || st.Weekdays[0].Movies.Plays != 1 || len(st.Hours) != 24 || st.Hours[19].Movies.Plays != 1 {
+		t.Errorf("stats = %s", body)
+	}
+	if len(st.TopMovies) != 1 || st.TopMovies[0].Title != "Heat" {
+		t.Fatalf("top movies = %s", body)
+	}
+
+	if resp, body := e.do(t, "GET", "/api/v1/movies/"+st.TopMovies[0].Key, keyHeader(), ""); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"person_name":"Sam"`) {
+		t.Errorf("GET /movies/{id} = %d: %s", resp.StatusCode, body)
+	}
+	if resp, _ := e.do(t, "GET", "/api/v1/shows/300", keyHeader(), ""); resp.StatusCode != http.StatusNotFound {
+		t.Errorf("GET /shows/300 = %d; want 404", resp.StatusCode)
+	}
+
+	resp, img := e.do(t, "GET", "/api/v1/image?size=poster&path="+st.TopMovies[0].Poster, keyHeader(), "")
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/png" || img != string(plextest.Picture) {
+		t.Errorf("GET /image = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+	if resp, _ := e.do(t, "GET", "/api/v1/image?size=poster&path=/accounts", keyHeader(), ""); resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("GET /image for another path = %d; want 400", resp.StatusCode)
+	}
+
+	if resp, body := e.do(t, "GET", "/api/v1/now", keyHeader(), ""); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"playing":[]`) {
+		t.Errorf("GET /now = %d: %s", resp.StatusCode, body)
+	}
+	if strings.Contains(body, plextest.Token) {
+		t.Error("the token is in an answer")
+	}
+}

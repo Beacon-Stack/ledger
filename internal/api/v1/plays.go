@@ -64,6 +64,9 @@ type playBody struct {
 	Matched        bool   `json:"matched" doc:"False when the item was already gone from the media server when the play was first seen"`
 	PlayerName     string `json:"player_name,omitempty"`
 	PlayerPlatform string `json:"player_platform,omitempty"`
+	TitleID        string `json:"title_id" doc:"For /movies/{id} when the play is of a movie"`
+	ShowKey        string `json:"show_key,omitempty" doc:"For /shows/{key}; episodes only"`
+	Poster         string `json:"poster,omitempty" doc:"Path for /image: the movie's poster, or the show's"`
 }
 
 type listPlaysInput struct {
@@ -222,6 +225,9 @@ func RegisterPlayRoutes(api huma.API, deps PlayDeps) {
 				Matched:        p.Matched,
 				PlayerName:     p.PlayerName,
 				PlayerPlatform: p.PlayerPlatform,
+				TitleID:        p.TitleID,
+				ShowKey:        p.ShowKey,
+				Poster:         p.Poster,
 			})
 		}
 		out.Body.Total = total

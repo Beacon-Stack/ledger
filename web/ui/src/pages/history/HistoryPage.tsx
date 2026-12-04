@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PageHeader from "@beacon-shared/PageHeader";
 import TableScroll from "@beacon-shared/TableScroll";
 import { card } from "@/lib/styles";
 import { formatDate, timeAgo } from "@/lib/utils";
+import Poster from "@/components/Poster";
 import { PLAYS_PER_PAGE, usePeople, usePlays, useServer, type Play, type PlayFilter } from "@/api/plays";
 
 const control: React.CSSProperties = {
@@ -33,7 +34,7 @@ const td: React.CSSProperties = {
   fontSize: 13,
   color: "var(--color-text-primary)",
   borderBottom: "1px solid var(--color-border-subtle)",
-  verticalAlign: "top",
+  verticalAlign: "middle",
 };
 
 const muted = { color: "var(--color-text-muted)" } as const;
@@ -53,24 +54,46 @@ export function describePlay(p: Play): { main: string; detail: string } {
   return { main: p.title, detail: p.year ? String(p.year) : "" };
 }
 
+/** Where a play's movie or show has its own page, when it has one. */
+function titlePath(p: Play): string | undefined {
+  if (p.kind === "movie") return `/movies/${p.title_id}`;
+  return p.show_key ? `/shows/${p.show_key}` : undefined;
+}
+
 function PlayRow({ play }: { play: Play }) {
   const what = describePlay(play);
+  const to = titlePath(play);
   return (
     <tr>
       <td style={{ ...td, whiteSpace: "nowrap" }}>
         <div>{formatDate(play.watched_at, true)}</div>
         <div style={{ ...muted, fontSize: 12 }}>{timeAgo(play.watched_at)}</div>
       </td>
-      <td style={{ ...td, whiteSpace: "nowrap" }}>{play.person_name}</td>
+      <td style={{ ...td, whiteSpace: "nowrap" }}>
+        <Link to={`/people/${play.person_id}`} className="tk-link">
+          <span className="tk-link-title">{play.person_name}</span>
+        </Link>
+      </td>
       <td style={td}>
-        <div>{what.main}</div>
-        <div style={{ ...muted, fontSize: 12 }}>
-          {what.detail}
-          {!play.matched && (
-            <span title="This was already deleted from the media server when Tracker first saw the play.">
-              {what.detail ? " · " : ""}no longer on the server
-            </span>
-          )}
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <Poster path={play.poster} title={what.main} width={30} radius={3} />
+          <div style={{ minWidth: 0 }}>
+            {to ? (
+              <Link to={to} className="tk-link">
+                <span className="tk-link-title">{what.main}</span>
+              </Link>
+            ) : (
+              <div>{what.main}</div>
+            )}
+            <div style={{ ...muted, fontSize: 12 }}>
+              {what.detail}
+              {!play.matched && (
+                <span title="This was already deleted from the media server when Tracker first saw the play.">
+                  {what.detail ? " · " : ""}no longer on the server
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </td>
       <td style={{ ...td, whiteSpace: "nowrap" }}>{play.kind === "episode" ? "Episode" : "Movie"}</td>
@@ -85,7 +108,9 @@ function PlayRow({ play }: { play: Play }) {
 }
 
 export default function HistoryPage() {
-  const [filter, setFilter] = useState<PlayFilter>({ personId: "", kind: "", search: "", page: 1 });
+  // A person's page links here with ?person= to start on their plays.
+  const [params] = useSearchParams();
+  const [filter, setFilter] = useState<PlayFilter>({ personId: params.get("person") ?? "", kind: "", search: "", page: 1 });
   const server = useServer();
   const people = usePeople();
   const plays = usePlays(filter);

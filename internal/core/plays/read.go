@@ -112,6 +112,9 @@ func (s *Service) read(ctx context.Context, srv dbgen.Server, since time.Time) (
 		known[p.HistoryKey] = true
 		fresh = append(fresh, p)
 	}
+	if since.IsZero() {
+		s.fillArtwork(ctx, client, srv.ID)
+	}
 	if len(fresh) == 0 {
 		return res, nil
 	}
@@ -276,6 +279,10 @@ func (r *reader) title(ctx context.Context, p plex.Play) (string, error) {
 			params.TvdbID = item.TVDBID
 			params.ImdbID = item.IMDBID
 			params.DurationMs = item.Duration.Milliseconds()
+			params.Thumb = item.Thumb
+			params.ShowThumb = item.ShowThumb
+			params.Art = item.Art
+			params.ArtworkAt = r.now
 			if p.Kind == "episode" {
 				params.ShowTitle = item.ShowTitle
 				params.ShowRatingKey = item.ShowRatingKey
@@ -318,4 +325,31 @@ func (r *reader) show(ctx context.Context, ratingKey string) (int64, error) {
 	}
 	r.shows[ratingKey] = id
 	return id, nil
+}
+
+// fillArtwork looks up the pictures of titles stored before pictures were
+// recorded. It is best effort: a title it cannot look up now is tried
+// again on the next full read.
+func (s *Service) fillArtwork(ctx context.Context, client *plex.Client, serverID string) {
+	rows, err := s.q.ListTitlesWithoutArtwork(ctx, serverID)
+	if err != nil {
+		s.logger.Warn("could not list titles without pictures", "error", err)
+		return
+	}
+	now := stamp(s.now())
+	for _, t := range rows {
+		item, err := client.Item(ctx, t.RatingKey)
+		if err != nil && !errors.Is(err, plex.ErrNotFound) {
+			s.logger.Warn("could not look up a title's pictures", "title", t.Title, "error", err)
+			return
+		}
+		// A title gone from the server is marked as looked up, with no
+		// pictures, so it is not asked for again.
+		if err := s.q.SetTitleArtwork(ctx, dbgen.SetTitleArtworkParams{
+			Thumb: item.Thumb, ShowThumb: item.ShowThumb, Art: item.Art, ArtworkAt: now, ID: t.ID,
+		}); err != nil {
+			s.logger.Warn("could not store a title's pictures", "title", t.Title, "error", err)
+			return
+		}
+	}
 }

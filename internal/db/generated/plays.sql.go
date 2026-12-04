@@ -68,9 +68,10 @@ const createTitle = `-- name: CreateTitle :one
 INSERT INTO titles (
     id, server_id, rating_key, kind, title, year,
     show_title, show_rating_key, season, episode,
-    tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-RETURNING id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at
+    tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at,
+    thumb, show_thumb, art, artwork_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at, thumb, show_thumb, art, artwork_at
 `
 
 type CreateTitleParams struct {
@@ -91,6 +92,10 @@ type CreateTitleParams struct {
 	DurationMs    int64  `json:"durationMs"`
 	Matched       bool   `json:"matched"`
 	CreatedAt     string `json:"createdAt"`
+	Thumb         string `json:"thumb"`
+	ShowThumb     string `json:"showThumb"`
+	Art           string `json:"art"`
+	ArtworkAt     string `json:"artworkAt"`
 }
 
 func (q *Queries) CreateTitle(ctx context.Context, arg CreateTitleParams) (Title, error) {
@@ -112,6 +117,10 @@ func (q *Queries) CreateTitle(ctx context.Context, arg CreateTitleParams) (Title
 		arg.DurationMs,
 		arg.Matched,
 		arg.CreatedAt,
+		arg.Thumb,
+		arg.ShowThumb,
+		arg.Art,
+		arg.ArtworkAt,
 	)
 	var i Title
 	err := row.Scan(
@@ -132,12 +141,86 @@ func (q *Queries) CreateTitle(ctx context.Context, arg CreateTitleParams) (Title
 		&i.DurationMs,
 		&i.Matched,
 		&i.CreatedAt,
+		&i.Thumb,
+		&i.ShowThumb,
+		&i.Art,
+		&i.ArtworkAt,
+	)
+	return i, err
+}
+
+const getShowTitle = `-- name: GetShowTitle :one
+SELECT id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at, thumb, show_thumb, art, artwork_at FROM titles
+WHERE show_rating_key = ? AND kind = 'episode'
+ORDER BY matched DESC, created_at DESC
+LIMIT 1
+`
+
+// Any one episode of a show, for the show's own details.
+func (q *Queries) GetShowTitle(ctx context.Context, showRatingKey string) (Title, error) {
+	row := q.db.QueryRowContext(ctx, getShowTitle, showRatingKey)
+	var i Title
+	err := row.Scan(
+		&i.ID,
+		&i.ServerID,
+		&i.RatingKey,
+		&i.Kind,
+		&i.Title,
+		&i.Year,
+		&i.ShowTitle,
+		&i.ShowRatingKey,
+		&i.Season,
+		&i.Episode,
+		&i.TmdbID,
+		&i.ShowTmdbID,
+		&i.ImdbID,
+		&i.TvdbID,
+		&i.DurationMs,
+		&i.Matched,
+		&i.CreatedAt,
+		&i.Thumb,
+		&i.ShowThumb,
+		&i.Art,
+		&i.ArtworkAt,
+	)
+	return i, err
+}
+
+const getTitle = `-- name: GetTitle :one
+SELECT id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at, thumb, show_thumb, art, artwork_at FROM titles WHERE id = ?
+`
+
+func (q *Queries) GetTitle(ctx context.Context, id string) (Title, error) {
+	row := q.db.QueryRowContext(ctx, getTitle, id)
+	var i Title
+	err := row.Scan(
+		&i.ID,
+		&i.ServerID,
+		&i.RatingKey,
+		&i.Kind,
+		&i.Title,
+		&i.Year,
+		&i.ShowTitle,
+		&i.ShowRatingKey,
+		&i.Season,
+		&i.Episode,
+		&i.TmdbID,
+		&i.ShowTmdbID,
+		&i.ImdbID,
+		&i.TvdbID,
+		&i.DurationMs,
+		&i.Matched,
+		&i.CreatedAt,
+		&i.Thumb,
+		&i.ShowThumb,
+		&i.Art,
+		&i.ArtworkAt,
 	)
 	return i, err
 }
 
 const getTitleByRatingKey = `-- name: GetTitleByRatingKey :one
-SELECT id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at FROM titles WHERE server_id = ? AND rating_key = ?
+SELECT id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at, thumb, show_thumb, art, artwork_at FROM titles WHERE server_id = ? AND rating_key = ?
 `
 
 type GetTitleByRatingKeyParams struct {
@@ -166,6 +249,10 @@ func (q *Queries) GetTitleByRatingKey(ctx context.Context, arg GetTitleByRatingK
 		&i.DurationMs,
 		&i.Matched,
 		&i.CreatedAt,
+		&i.Thumb,
+		&i.ShowThumb,
+		&i.Art,
+		&i.ArtworkAt,
 	)
 	return i, err
 }
@@ -248,6 +335,7 @@ SELECT
     pe.id AS person_id, pe.name AS person_name,
     t.id AS title_id, t.kind, t.title, t.year, t.show_title, t.season, t.episode,
     t.tmdb_id, t.show_tmdb_id, t.matched,
+    t.show_rating_key, t.thumb, t.show_thumb,
     COALESCE(py.name, '') AS player_name,
     COALESCE(py.platform, '') AS player_platform
 FROM plays pl
@@ -286,6 +374,9 @@ type ListPlaysRow struct {
 	TmdbID         int64  `json:"tmdbId"`
 	ShowTmdbID     int64  `json:"showTmdbId"`
 	Matched        bool   `json:"matched"`
+	ShowRatingKey  string `json:"showRatingKey"`
+	Thumb          string `json:"thumb"`
+	ShowThumb      string `json:"showThumb"`
 	PlayerName     string `json:"playerName"`
 	PlayerPlatform string `json:"playerPlatform"`
 }
@@ -320,8 +411,151 @@ func (q *Queries) ListPlays(ctx context.Context, arg ListPlaysParams) ([]ListPla
 			&i.TmdbID,
 			&i.ShowTmdbID,
 			&i.Matched,
+			&i.ShowRatingKey,
+			&i.Thumb,
+			&i.ShowThumb,
 			&i.PlayerName,
 			&i.PlayerPlatform,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPlaysDetailed = `-- name: ListPlaysDetailed :many
+SELECT
+    pl.id, pl.watched_at,
+    pe.id AS person_id, pe.name AS person_name,
+    t.id AS title_id, t.kind, t.title, t.year,
+    t.show_title, t.show_rating_key, t.season, t.episode,
+    t.duration_ms, t.thumb, t.show_thumb, t.art,
+    COALESCE(py.name, '') AS player_name,
+    COALESCE(py.platform, '') AS player_platform
+FROM plays pl
+JOIN people pe ON pe.id = pl.person_id
+JOIN titles t  ON t.id = pl.title_id
+LEFT JOIN players py ON py.id = pl.player_id
+WHERE (CAST(?1 AS TEXT) = '' OR pl.person_id = CAST(?1 AS TEXT))
+  AND (CAST(?2 AS TEXT) = '' OR pl.title_id = CAST(?2 AS TEXT))
+  AND (CAST(?3 AS TEXT) = '' OR t.show_rating_key = CAST(?3 AS TEXT))
+ORDER BY pl.watched_at DESC, pl.id
+`
+
+type ListPlaysDetailedParams struct {
+	PersonID      string `json:"personId"`
+	TitleID       string `json:"titleId"`
+	ShowRatingKey string `json:"showRatingKey"`
+}
+
+type ListPlaysDetailedRow struct {
+	ID             string `json:"id"`
+	WatchedAt      string `json:"watchedAt"`
+	PersonID       string `json:"personId"`
+	PersonName     string `json:"personName"`
+	TitleID        string `json:"titleId"`
+	Kind           string `json:"kind"`
+	Title          string `json:"title"`
+	Year           int64  `json:"year"`
+	ShowTitle      string `json:"showTitle"`
+	ShowRatingKey  string `json:"showRatingKey"`
+	Season         int64  `json:"season"`
+	Episode        int64  `json:"episode"`
+	DurationMs     int64  `json:"durationMs"`
+	Thumb          string `json:"thumb"`
+	ShowThumb      string `json:"showThumb"`
+	Art            string `json:"art"`
+	PlayerName     string `json:"playerName"`
+	PlayerPlatform string `json:"playerPlatform"`
+}
+
+// Every play with what the statistics need, newest first. One person's
+// when person_id is given.
+func (q *Queries) ListPlaysDetailed(ctx context.Context, arg ListPlaysDetailedParams) ([]ListPlaysDetailedRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPlaysDetailed, arg.PersonID, arg.TitleID, arg.ShowRatingKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPlaysDetailedRow
+	for rows.Next() {
+		var i ListPlaysDetailedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WatchedAt,
+			&i.PersonID,
+			&i.PersonName,
+			&i.TitleID,
+			&i.Kind,
+			&i.Title,
+			&i.Year,
+			&i.ShowTitle,
+			&i.ShowRatingKey,
+			&i.Season,
+			&i.Episode,
+			&i.DurationMs,
+			&i.Thumb,
+			&i.ShowThumb,
+			&i.Art,
+			&i.PlayerName,
+			&i.PlayerPlatform,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTitlesWithoutArtwork = `-- name: ListTitlesWithoutArtwork :many
+SELECT id, server_id, rating_key, kind, title, year, show_title, show_rating_key, season, episode, tmdb_id, show_tmdb_id, imdb_id, tvdb_id, duration_ms, matched, created_at, thumb, show_thumb, art, artwork_at FROM titles
+WHERE server_id = ? AND artwork_at = '' AND matched = TRUE
+`
+
+func (q *Queries) ListTitlesWithoutArtwork(ctx context.Context, serverID string) ([]Title, error) {
+	rows, err := q.db.QueryContext(ctx, listTitlesWithoutArtwork, serverID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Title
+	for rows.Next() {
+		var i Title
+		if err := rows.Scan(
+			&i.ID,
+			&i.ServerID,
+			&i.RatingKey,
+			&i.Kind,
+			&i.Title,
+			&i.Year,
+			&i.ShowTitle,
+			&i.ShowRatingKey,
+			&i.Season,
+			&i.Episode,
+			&i.TmdbID,
+			&i.ShowTmdbID,
+			&i.ImdbID,
+			&i.TvdbID,
+			&i.DurationMs,
+			&i.Matched,
+			&i.CreatedAt,
+			&i.Thumb,
+			&i.ShowThumb,
+			&i.Art,
+			&i.ArtworkAt,
 		); err != nil {
 			return nil, err
 		}
@@ -351,6 +585,30 @@ func (q *Queries) PlayTotals(ctx context.Context) (PlayTotalsRow, error) {
 	var i PlayTotalsRow
 	err := row.Scan(&i.Plays, &i.FirstWatchedAt)
 	return i, err
+}
+
+const setTitleArtwork = `-- name: SetTitleArtwork :exec
+UPDATE titles SET thumb = ?, show_thumb = ?, art = ?, artwork_at = ?
+WHERE id = ?
+`
+
+type SetTitleArtworkParams struct {
+	Thumb     string `json:"thumb"`
+	ShowThumb string `json:"showThumb"`
+	Art       string `json:"art"`
+	ArtworkAt string `json:"artworkAt"`
+	ID        string `json:"id"`
+}
+
+func (q *Queries) SetTitleArtwork(ctx context.Context, arg SetTitleArtworkParams) error {
+	_, err := q.db.ExecContext(ctx, setTitleArtwork,
+		arg.Thumb,
+		arg.ShowThumb,
+		arg.Art,
+		arg.ArtworkAt,
+		arg.ID,
+	)
+	return err
 }
 
 const showTMDBID = `-- name: ShowTMDBID :one
