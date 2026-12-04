@@ -19,20 +19,61 @@ const stats: Stats = {
   titles: 2,
   bucket_unit: "day",
   buckets: [
-    { start: "2026-11-30", movies: { plays: 1, minutes: 120 }, episodes: { plays: 1, minutes: 48 } },
+    {
+      start: "2026-11-30",
+      movies: { plays: 1, minutes: 120 },
+      episodes: { plays: 1, minutes: 48 },
+    },
     { start: "2026-12-01", movies: none, episodes: { plays: 1, minutes: 48 } },
   ],
   weekdays: Array.from({ length: 7 }, () => split),
   hours: Array.from({ length: 24 }, () => split),
-  top_movies: [{ key: "t1", kind: "movie", title: "Heat", year: 1995, amount: { plays: 1, minutes: 120 }, people: ["Sam"] }],
-  top_shows: [{ key: "300", kind: "show", title: "Slow Horses", amount: { plays: 2, minutes: 96 }, people: ["Dana"] }],
-  people: [
-    { id: "dana", name: "Dana", amount: { plays: 2, minutes: 96 }, movies: 0, episodes: 2 },
-    { id: "sam", name: "Sam", amount: { plays: 1, minutes: 120 }, movies: 1, episodes: 0 },
+  top_movies: [
+    {
+      key: "t1",
+      kind: "movie",
+      title: "Heat",
+      year: 1995,
+      amount: { plays: 1, minutes: 120 },
+      people: ["Sam"],
+    },
   ],
-  players: [{ name: "Phone", platform: "iOS", amount: { plays: 2, minutes: 96 } }],
+  top_shows: [
+    {
+      key: "300",
+      kind: "show",
+      title: "Slow Horses",
+      amount: { plays: 2, minutes: 96 },
+      people: ["Dana"],
+    },
+  ],
+  people: [
+    {
+      id: "dana",
+      name: "Dana",
+      amount: { plays: 2, minutes: 96 },
+      movies: 0,
+      episodes: 2,
+    },
+    {
+      id: "sam",
+      name: "Sam",
+      amount: { plays: 1, minutes: 120 },
+      movies: 1,
+      episodes: 0,
+    },
+  ],
+  players: [
+    { name: "Phone", platform: "iOS", amount: { plays: 2, minutes: 96 } },
+  ],
   recent: [
-    { key: "300", kind: "show", title: "Slow Horses", amount: none, people: ["Dana"] },
+    {
+      key: "300",
+      kind: "show",
+      title: "Slow Horses",
+      amount: none,
+      people: ["Dana"],
+    },
     { kind: "show", title: "Gone Show", amount: none, people: ["Dana"] },
   ],
 };
@@ -53,19 +94,37 @@ const playing: Playing = {
   resolution: "1080",
 };
 
-function renderWith(ui: React.ReactNode, now: Playing[] = [], data: Stats = stats) {
+function renderWith(
+  ui: React.ReactNode,
+  now: Playing[] = [],
+  data: Stats = stats,
+) {
   const requested: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       requested.push(url);
-      if (url.startsWith("/api/v1/stats")) return new Response(JSON.stringify(data));
-      if (url.startsWith("/api/v1/now")) return new Response(JSON.stringify({ playing: now }));
+      if (url.startsWith("/api/v1/stats"))
+        return new Response(JSON.stringify(data));
+      if (url.startsWith("/api/v1/people")) {
+        return new Response(
+          JSON.stringify({
+            people: [
+              { id: "dana", name: "Dana", plays: 2 },
+              { id: "sam", name: "Sam", plays: 1 },
+            ],
+          }),
+        );
+      }
+      if (url.startsWith("/api/v1/now"))
+        return new Response(JSON.stringify({ playing: now }));
       return new Response("{}", { status: 404 });
     }),
   );
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>{ui}</MemoryRouter>
@@ -79,17 +138,33 @@ afterEach(() => vi.unstubAllGlobals());
 describe("StatsView", () => {
   it("shows the totals, what was watched most and who watched", async () => {
     renderWith(<StatsView />);
-    expect(await screen.findByText("Plays in the last 90 days")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Plays in the last 90 days"),
+    ).toBeInTheDocument();
     expect(screen.getByText("3.6 h")).toBeInTheDocument();
 
-    const shows = screen.getByRole("heading", { name: "Most watched shows" }).closest("section")!;
-    expect(within(shows).getByRole("link", { name: /Slow Horses/ })).toHaveAttribute("href", "/shows/300");
+    const shows = screen
+      .getByRole("heading", { name: "Most watched shows" })
+      .closest("section")!;
+    expect(
+      within(shows).getByRole("link", { name: /Slow Horses/ }),
+    ).toHaveAttribute("href", "/shows/300");
     expect(within(shows).getByText("2 plays")).toBeInTheDocument();
-    const movies = screen.getByRole("heading", { name: "Most watched movies" }).closest("section")!;
-    expect(within(movies).getByRole("link", { name: /Heat/ })).toHaveAttribute("href", "/movies/t1");
+    const movies = screen
+      .getByRole("heading", { name: "Most watched movies" })
+      .closest("section")!;
+    expect(within(movies).getByRole("link", { name: /Heat/ })).toHaveAttribute(
+      "href",
+      "/movies/t1",
+    );
 
-    const who = screen.getByRole("heading", { name: "Who watched" }).closest("section")!;
-    expect(within(who).getByRole("link", { name: /Dana/ })).toHaveAttribute("href", "/people/dana");
+    const who = screen
+      .getByRole("heading", { name: "Who watched" })
+      .closest("section")!;
+    expect(within(who).getByRole("link", { name: /Dana/ })).toHaveAttribute(
+      "href",
+      "/people/dana",
+    );
   });
 
   it("does not link a show that can no longer be opened", async () => {
@@ -110,21 +185,75 @@ describe("StatsView", () => {
     expect(requested.some((u) => u.includes("days=0"))).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Time" }));
-    const shows = screen.getByRole("heading", { name: "Most watched shows" }).closest("section")!;
+    const shows = screen
+      .getByRole("heading", { name: "Most watched shows" })
+      .closest("section")!;
     expect(within(shows).getByText("1.6 h")).toBeInTheDocument();
+  });
+
+  it("narrows the whole page to the person chosen, and back to everyone", async () => {
+    const requested = renderWith(<StatsView />);
+    await screen.findByText("Plays in the last 90 days");
+    expect(
+      requested
+        .filter((u) => u.includes("/stats"))
+        .every((u) => !u.includes("person_id")),
+    ).toBe(true);
+
+    await userEvent.selectOptions(
+      await screen.findByLabelText("Person"),
+      "sam",
+    );
+    await vi.waitFor(() =>
+      expect(
+        requested.some(
+          (u) => u.includes("person_id=sam") && u.includes("days=90"),
+        ),
+      ).toBe(true),
+    );
+    await vi.waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: "Who watched" }),
+      ).not.toBeInTheDocument(),
+    );
+
+    await userEvent.selectOptions(screen.getByLabelText("Person"), "");
+    expect(
+      await screen.findByRole("heading", { name: "Who watched" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers no choice of person on a page that is about one", async () => {
+    renderWith(<StatsView personId="sam" />);
+    await screen.findByText("Plays in the last 90 days");
+    expect(screen.queryByLabelText("Person")).not.toBeInTheDocument();
   });
 
   it("asks for one person's plays and leaves out the list of people", async () => {
     const requested = renderWith(<StatsView personId="sam" />);
     await screen.findByText("Plays in the last 90 days");
     expect(requested.some((u) => u.includes("person_id=sam"))).toBe(true);
-    expect(screen.queryByRole("heading", { name: "Who watched" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Who watched" }),
+    ).not.toBeInTheDocument();
   });
 
   it("says nothing was watched, not zeros in charts", async () => {
-    renderWith(<StatsView />, [], { ...stats, total: none, top_movies: [], top_shows: [], people: [], players: [], recent: [] });
-    expect(await screen.findByText("Nothing was watched in the last 90 days.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Day by day" })).not.toBeInTheDocument();
+    renderWith(<StatsView />, [], {
+      ...stats,
+      total: none,
+      top_movies: [],
+      top_shows: [],
+      people: [],
+      players: [],
+      recent: [],
+    });
+    expect(
+      await screen.findByText("Nothing was watched in the last 90 days."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Day by day" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -143,7 +272,10 @@ describe("NowPlaying", () => {
     expect(screen.getByText("Dana")).toBeInTheDocument();
     expect(screen.getByText("has it paused")).toBeInTheDocument();
     expect(screen.getByText("Phone · 1080p · Transcoding")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "25",
+    );
     expect(screen.getByText("12:08")).toBeInTheDocument();
   });
 
@@ -156,8 +288,19 @@ describe("NowPlaying", () => {
 
 describe("bySeason", () => {
   it("groups a show's watched episodes under their seasons", () => {
-    const e = (season: number, episode: number) => ({ season, episode, title: "", plays: 1, people: [] });
-    expect(bySeason([e(1, 1), e(1, 4), e(2, 1)]).map((s) => [s.season, s.episodes.length])).toEqual([
+    const e = (season: number, episode: number) => ({
+      season,
+      episode,
+      title: "",
+      plays: 1,
+      people: [],
+    });
+    expect(
+      bySeason([e(1, 1), e(1, 4), e(2, 1)]).map((s) => [
+        s.season,
+        s.episodes.length,
+      ]),
+    ).toEqual([
       [1, 2],
       [2, 1],
     ]);

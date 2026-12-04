@@ -12,6 +12,7 @@ import {
   measured,
   type Measure,
 } from "@/lib/format";
+import { usePeople } from "@/api/plays";
 import { imageUrl, useStats, type Bucket, type Split, type Stats, type TopTitle } from "@/api/stats";
 import ColumnChart, { Legend, type ChartColumn, type ChartSeries } from "@/components/ColumnChart";
 import Poster from "@/components/Poster";
@@ -393,7 +394,10 @@ function Marquee({ item }: { item: TopTitle }) {
 }
 
 interface StatsViewProps {
-  /** Only this person's plays; everyone's when absent. */
+  /**
+   * Only this person's plays, on a page that is about them. When absent
+   * the page offers a choice of person, starting with everyone.
+   */
   personId?: string;
 }
 
@@ -401,7 +405,10 @@ interface StatsViewProps {
  * The summary of a period: totals, when things were watched, what was
  * watched most, and by whom. One period and one measure scope all of it.
  */
-export default function StatsView({ personId = "" }: StatsViewProps) {
+export default function StatsView({ personId: fixedPerson }: StatsViewProps) {
+  const [chosenPerson, setChosenPerson] = useState("");
+  const personId = fixedPerson ?? chosenPerson;
+  const people = usePeople();
   const [days, setDays] = useState(90);
   const [measure, setMeasure] = useState<Measure>("plays");
   const stats = useStats(days, personId);
@@ -412,6 +419,30 @@ export default function StatsView({ personId = "" }: StatsViewProps) {
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         <Segmented label="Period" value={days} onChange={setDays} options={RANGES.map((r) => ({ value: r.days, label: r.label }))} />
+        {fixedPerson === undefined && (people.data?.people.length ?? 0) > 0 && (
+          <select
+            aria-label="Person"
+            value={chosenPerson}
+            onChange={(e) => setChosenPerson(e.target.value)}
+            style={{
+              height: 34,
+              padding: "0 10px",
+              fontSize: 12,
+              fontWeight: 500,
+              borderRadius: 8,
+              border: "1px solid var(--color-border-subtle)",
+              background: chosenPerson ? "var(--color-accent-muted)" : "var(--color-bg-elevated)",
+              color: "var(--color-text-primary)",
+            }}
+          >
+            <option value="">Everyone</option>
+            {people.data?.people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        )}
         <Segmented
           label="Count by"
           value={measure}
