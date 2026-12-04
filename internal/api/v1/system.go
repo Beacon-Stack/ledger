@@ -1,4 +1,4 @@
-// Package v1 holds the handlers for Tracker's /api/v1 HTTP API.
+// Package v1 holds the handlers for Ledger's /api/v1 HTTP API.
 package v1
 
 import (
@@ -8,8 +8,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/beacon-stack/tracker/internal/pulse"
-	"github.com/beacon-stack/tracker/internal/version"
+	"github.com/beacon-stack/ledger/internal/pulse"
+	"github.com/beacon-stack/ledger/internal/version"
 )
 
 // SystemInfo is the static and live state the system endpoints report.

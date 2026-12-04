@@ -1,4 +1,4 @@
-// Command tracker runs Tracker, the Beacon stack's record of what was watched.
+// Command ledger runs Ledger, the Beacon stack's record of what was watched.
 package main
 
 import (
@@ -21,17 +21,17 @@ import (
 	"github.com/beacon-stack/pulse/pkg/log/plugins/file"
 	"github.com/beacon-stack/pulse/pkg/log/plugins/loki"
 
-	"github.com/beacon-stack/tracker/internal/api"
-	"github.com/beacon-stack/tracker/internal/api/middleware"
-	v1 "github.com/beacon-stack/tracker/internal/api/v1"
-	"github.com/beacon-stack/tracker/internal/api/ws"
-	"github.com/beacon-stack/tracker/internal/config"
-	"github.com/beacon-stack/tracker/internal/core/plays"
-	"github.com/beacon-stack/tracker/internal/db"
-	"github.com/beacon-stack/tracker/internal/events"
-	"github.com/beacon-stack/tracker/internal/pulse"
-	"github.com/beacon-stack/tracker/internal/version"
-	"github.com/beacon-stack/tracker/web"
+	"github.com/beacon-stack/ledger/internal/api"
+	"github.com/beacon-stack/ledger/internal/api/middleware"
+	v1 "github.com/beacon-stack/ledger/internal/api/v1"
+	"github.com/beacon-stack/ledger/internal/api/ws"
+	"github.com/beacon-stack/ledger/internal/config"
+	"github.com/beacon-stack/ledger/internal/core/plays"
+	"github.com/beacon-stack/ledger/internal/db"
+	"github.com/beacon-stack/ledger/internal/events"
+	"github.com/beacon-stack/ledger/internal/pulse"
+	"github.com/beacon-stack/ledger/internal/version"
+	"github.com/beacon-stack/ledger/web"
 )
 
 func main() {
@@ -98,12 +98,12 @@ func run() error {
 	// ── Auth settings ─────────────────────────────────────────────────────
 	authRequired, err := middleware.ParseAuthRequired(cfg.Auth.Required)
 	if err != nil {
-		return fmt.Errorf("invalid auth setting (config.yaml or TRACKER_AUTH_REQUIRED): %w", err)
+		return fmt.Errorf("invalid auth setting (config.yaml or LEDGER_AUTH_REQUIRED): %w", err)
 	}
 	cfg.Auth.Required = authRequired
 	authNetwork, err := middleware.ParseNetworkTrust(cfg.Server.TrustedProxies, cfg.Server.AllowedHosts)
 	if err != nil {
-		return fmt.Errorf("invalid server setting (config.yaml or TRACKER_SERVER_*): %w", err)
+		return fmt.Errorf("invalid server setting (config.yaml or LEDGER_SERVER_*): %w", err)
 	}
 	switch {
 	case cfg.Auth.Required == middleware.AuthEnabled && (cfg.Auth.Username == "" || cfg.Auth.PasswordHash.IsEmpty()):

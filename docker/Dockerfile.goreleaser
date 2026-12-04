@@ -8,15 +8,15 @@ FROM alpine:3.21
 # ca-certificates: HTTPS to a media server reached over TLS.
 # tzdata: correct local times in the UI.
 RUN apk add --no-cache ca-certificates tzdata && \
-    adduser -D -u 1000 tracker
+    adduser -D -u 1000 ledger
 
-COPY tracker /usr/local/bin/tracker
+COPY ledger /usr/local/bin/ledger
 
 # Beacon-stack-shaped defaults: override in the container's `environment:`
 # block for standalone use.
-ENV TRACKER_DATABASE_PATH=/config/tracker.db \
-    TRACKER_PULSE_URL=http://pulse:9696 \
-    TRACKER_LOG_LEVEL=info \
+ENV LEDGER_DATABASE_PATH=/config/ledger.db \
+    LEDGER_PULSE_URL=http://pulse:9696 \
+    LEDGER_LOG_LEVEL=info \
     TZ=UTC
 
 # /config holds the database and settings.
@@ -24,6 +24,6 @@ VOLUME ["/config"]
 
 EXPOSE 8787
 
-USER tracker
+USER ledger
 
-ENTRYPOINT ["/usr/local/bin/tracker"]
+ENTRYPOINT ["/usr/local/bin/ledger"]

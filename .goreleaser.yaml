@@ -1,4 +1,4 @@
-# GoReleaser config for Tracker
+# GoReleaser config for Ledger
 # https://goreleaser.com
 #
 # Triggered from .github/workflows/release.yml on `v*` tag pushes.
@@ -7,7 +7,7 @@
 
 version: 2
 
-project_name: tracker
+project_name: ledger
 
 before:
   hooks:
@@ -15,9 +15,9 @@ before:
     - sh -c "cd web/ui && npm ci && npm run build"
 
 builds:
-  - id: tracker
-    main: ./cmd/tracker
-    binary: tracker
+  - id: ledger
+    main: ./cmd/ledger
+    binary: ledger
     env:
       - CGO_ENABLED=0
     goos:
@@ -32,12 +32,12 @@ builds:
         goarch: arm64
     ldflags:
       - -s -w
-      - -X github.com/beacon-stack/tracker/internal/version.Version={{.Version}}
-      - -X github.com/beacon-stack/tracker/internal/version.BuildTime={{.Date}}
+      - -X github.com/beacon-stack/ledger/internal/version.Version={{.Version}}
+      - -X github.com/beacon-stack/ledger/internal/version.BuildTime={{.Date}}
 
 archives:
-  - id: tracker
-    ids: [tracker]
+  - id: ledger
+    ids: [ledger]
     name_template: >-
       {{ .ProjectName }}_
       {{- .Version }}_
@@ -70,9 +70,9 @@ changelog:
 # job (which pushes multi-arch) so a release never downgrades arm64 users.
 dockers:
   - image_templates:
-      - 'ghcr.io/beacon-stack/tracker:{{ .Version }}'
-      - 'ghcr.io/beacon-stack/tracker:v{{ .Major }}.{{ .Minor }}'
-      - 'ghcr.io/beacon-stack/tracker:v{{ .Major }}'
+      - 'ghcr.io/beacon-stack/ledger:{{ .Version }}'
+      - 'ghcr.io/beacon-stack/ledger:v{{ .Major }}.{{ .Minor }}'
+      - 'ghcr.io/beacon-stack/ledger:v{{ .Major }}'
     dockerfile: docker/Dockerfile.goreleaser
     use: buildx
     goos: linux
@@ -80,9 +80,9 @@ dockers:
     build_flag_templates:
       - '--pull'
       - '--platform=linux/amd64'
-      - '--label=org.opencontainers.image.title=tracker'
+      - '--label=org.opencontainers.image.title=ledger'
       - '--label=org.opencontainers.image.description=Watch history for the Beacon media stack'
-      - '--label=org.opencontainers.image.source=https://github.com/beacon-stack/tracker'
+      - '--label=org.opencontainers.image.source=https://github.com/beacon-stack/ledger'
       - '--label=org.opencontainers.image.version={{ .Version }}'
       - '--label=org.opencontainers.image.revision={{ .FullCommit }}'
       - '--label=org.opencontainers.image.licenses=MIT'
@@ -90,7 +90,7 @@ dockers:
 release:
   github:
     owner: beacon-stack
-    name: tracker
+    name: ledger
   draft: false
   prerelease: auto
   name_template: 'v{{ .Version }}'

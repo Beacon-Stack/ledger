@@ -1,5 +1,5 @@
-// Package pulse integrates Tracker with the Pulse control plane. When
-// configured, Tracker registers itself on startup and sends heartbeats so
+// Package pulse integrates Ledger with the Pulse control plane. When
+// configured, Ledger registers itself on startup and sends heartbeats so
 // Pilot and Prism can discover it and ask it what has been watched.
 package pulse
 
@@ -13,19 +13,19 @@ import (
 
 	"github.com/beacon-stack/pulse/pkg/sdk"
 
-	"github.com/beacon-stack/tracker/internal/config"
-	"github.com/beacon-stack/tracker/internal/version"
+	"github.com/beacon-stack/ledger/internal/config"
+	"github.com/beacon-stack/ledger/internal/version"
 )
 
 const (
-	// ServiceType is the type Tracker registers under in Pulse.
+	// ServiceType is the type Ledger registers under in Pulse.
 	ServiceType = "watch-tracker"
 	// CapabilityWatchHistory is the capability other services look for:
 	// sdk.DiscoverByCapability(ctx, pulse.CapabilityWatchHistory).
 	CapabilityWatchHistory = "watch_history"
 )
 
-// Capabilities is what Tracker declares to Pulse on registration.
+// Capabilities is what Ledger declares to Pulse on registration.
 var Capabilities = []string{
 	CapabilityWatchHistory,
 	"content:tv",
@@ -43,8 +43,8 @@ type Integration struct {
 // if Pulse is configured but unreachable after retries; the caller should
 // continue in standalone mode.
 //
-// serviceAPIKey is this Tracker instance's own API key. It is sent during
-// registration so Pilot and Prism can discover and authenticate with Tracker
+// serviceAPIKey is this Ledger instance's own API key. It is sent during
+// registration so Pilot and Prism can discover and authenticate with Ledger
 // through Pulse's service registry.
 //
 // New blocks while it retries (up to about two minutes), so callers that
@@ -90,7 +90,7 @@ func New(cfg config.PulseConfig, serverHost string, serverPort int, serviceAPIKe
 	return &Integration{Client: client, logger: logger}, nil
 }
 
-// AdvertiseURL is the address Tracker tells Pulse it can be reached at. When
+// AdvertiseURL is the address Ledger tells Pulse it can be reached at. When
 // the server binds to every interface, the bind address is useless to
 // other machines, so ADVERTISE_HOST is used, then the system hostname
 // (which resolves inside a Docker network), then localhost.

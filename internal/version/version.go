@@ -6,10 +6,10 @@ import "runtime"
 // AppName is the single source of truth for the application name. It is
 // used for the binary name, config directory, env prefix, Pulse
 // registration and log service label.
-const AppName = "tracker"
+const AppName = "ledger"
 
 // DisplayName is the name shown to people (API title, UI, log banner).
-const DisplayName = "Tracker"
+const DisplayName = "Ledger"
 
 // These variables are set at build time via -ldflags.
 var (

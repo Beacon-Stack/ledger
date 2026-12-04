@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/beacon-stack/tracker/internal/core/plextest"
+	"github.com/beacon-stack/ledger/internal/core/plextest"
 )
 
 func keyHeader() map[string]string {

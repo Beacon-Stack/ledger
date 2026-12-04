@@ -1,4 +1,4 @@
-// Package plex reads what Tracker needs from a Plex Media Server: its
+// Package plex reads what Ledger needs from a Plex Media Server: its
 // play history, the details of a played item, and the names of the
 // accounts and devices the history refers to by number.
 package plex
@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/beacon-stack/tracker/internal/safedialer"
+	"github.com/beacon-stack/ledger/internal/safedialer"
 )
 
 // ErrNotFound is returned for an item the server no longer has.
@@ -143,7 +143,7 @@ type Play struct {
 	// RatingKey is the server's id for the item played. Empty when the
 	// server has forgotten it.
 	RatingKey string
-	// Kind is "movie", "episode", or something Tracker does not record
+	// Kind is "movie", "episode", or something Ledger does not record
 	// ("track", "clip").
 	Kind      string
 	Title     string

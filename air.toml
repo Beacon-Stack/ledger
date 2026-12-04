@@ -1,4 +1,4 @@
-# Air hot-reload configuration for Tracker development.
+# Air hot-reload configuration for Ledger development.
 # Install: go install github.com/air-verse/air@latest
 # Run: make dev
 
@@ -6,8 +6,8 @@ root = "."
 tmp_dir = "tmp"
 
 [build]
-  bin = "./tmp/tracker"
-  cmd = "go build -o ./tmp/tracker ./cmd/tracker"
+  bin = "./tmp/ledger"
+  cmd = "go build -o ./tmp/ledger ./cmd/ledger"
   delay = 1000
   exclude_dir = ["bin", "tmp", "web/ui", "vendor"]
   exclude_regex = ["_test\\.go$"]

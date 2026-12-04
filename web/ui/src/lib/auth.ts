@@ -1,7 +1,7 @@
 // Browser auth, local-network style. On your own network the server lets the UI
 // straight in (auth.required = "disabled_for_local", the default). From
 // anywhere else the user logs in with a username and password and the
-// server issues an HttpOnly `tracker_session` cookie, which fetch/WebSocket
+// server issues an HttpOnly `ledger_session` cookie, which fetch/WebSocket
 // send automatically for same-origin requests. So no token handling is
 // needed here — only login, logout, status, and bouncing to /login on 401.
 

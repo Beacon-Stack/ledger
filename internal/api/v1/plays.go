@@ -8,7 +8,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/beacon-stack/tracker/internal/core/plays"
+	"github.com/beacon-stack/ledger/internal/core/plays"
 )
 
 // PlayDeps is what the play and media server endpoints need.

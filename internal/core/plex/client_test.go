@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/beacon-stack/tracker/internal/core/plextest"
+	"github.com/beacon-stack/ledger/internal/core/plextest"
 )
 
 func client(s *plextest.Server) *Client {

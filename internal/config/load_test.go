@@ -11,7 +11,7 @@ const testFixture = `
 server:
   port: 8787
 database:
-  path: "/tmp/tracker-test.db"
+  path: "/tmp/ledger-test.db"
 `
 
 func writeFixture(t *testing.T, dir, name, contents string) string {
@@ -46,17 +46,17 @@ func TestLoad_Defaults(t *testing.T) {
 func TestLoadFromEnv_Critical(t *testing.T) {
 	cfgPath := writeFixture(t, t.TempDir(), "config.yaml", "{}\n")
 
-	t.Setenv("TRACKER_SERVER_HOST", "127.0.0.1")
-	t.Setenv("TRACKER_SERVER_PORT", "9999")
-	t.Setenv("TRACKER_DATABASE_PATH", "/tmp/env.db")
-	t.Setenv("TRACKER_LOG_LEVEL", "debug")
-	t.Setenv("TRACKER_LOG_FORMAT", "text")
-	t.Setenv("TRACKER_AUTH_API_KEY", "env-key")
-	t.Setenv("TRACKER_AUTH_REQUIRED", "enabled")
-	t.Setenv("TRACKER_AUTH_USERNAME", "admin")
-	t.Setenv("TRACKER_AUTH_PASSWORD_HASH", "hash")
-	t.Setenv("TRACKER_PULSE_URL", "http://pulse:9696")
-	t.Setenv("TRACKER_PULSE_API_KEY", "pulse-key")
+	t.Setenv("LEDGER_SERVER_HOST", "127.0.0.1")
+	t.Setenv("LEDGER_SERVER_PORT", "9999")
+	t.Setenv("LEDGER_DATABASE_PATH", "/tmp/env.db")
+	t.Setenv("LEDGER_LOG_LEVEL", "debug")
+	t.Setenv("LEDGER_LOG_FORMAT", "text")
+	t.Setenv("LEDGER_AUTH_API_KEY", "env-key")
+	t.Setenv("LEDGER_AUTH_REQUIRED", "enabled")
+	t.Setenv("LEDGER_AUTH_USERNAME", "admin")
+	t.Setenv("LEDGER_AUTH_PASSWORD_HASH", "hash")
+	t.Setenv("LEDGER_PULSE_URL", "http://pulse:9696")
+	t.Setenv("LEDGER_PULSE_API_KEY", "pulse-key")
 
 	cfg, err := Load(cfgPath)
 	if err != nil {
@@ -67,17 +67,17 @@ func TestLoadFromEnv_Critical(t *testing.T) {
 		name      string
 		got, want any
 	}{
-		{"TRACKER_SERVER_HOST", cfg.Server.Host, "127.0.0.1"},
-		{"TRACKER_SERVER_PORT", cfg.Server.Port, 9999},
-		{"TRACKER_DATABASE_PATH", cfg.Database.Path, "/tmp/env.db"},
-		{"TRACKER_LOG_LEVEL", cfg.Log.Level, "debug"},
-		{"TRACKER_LOG_FORMAT", cfg.Log.Format, "text"},
-		{"TRACKER_AUTH_API_KEY", cfg.Auth.APIKey.Value(), "env-key"},
-		{"TRACKER_AUTH_REQUIRED", cfg.Auth.Required, "enabled"},
-		{"TRACKER_AUTH_USERNAME", cfg.Auth.Username, "admin"},
-		{"TRACKER_AUTH_PASSWORD_HASH", cfg.Auth.PasswordHash.Value(), "hash"},
-		{"TRACKER_PULSE_URL", cfg.Pulse.URL, "http://pulse:9696"},
-		{"TRACKER_PULSE_API_KEY", cfg.Pulse.APIKey.Value(), "pulse-key"},
+		{"LEDGER_SERVER_HOST", cfg.Server.Host, "127.0.0.1"},
+		{"LEDGER_SERVER_PORT", cfg.Server.Port, 9999},
+		{"LEDGER_DATABASE_PATH", cfg.Database.Path, "/tmp/env.db"},
+		{"LEDGER_LOG_LEVEL", cfg.Log.Level, "debug"},
+		{"LEDGER_LOG_FORMAT", cfg.Log.Format, "text"},
+		{"LEDGER_AUTH_API_KEY", cfg.Auth.APIKey.Value(), "env-key"},
+		{"LEDGER_AUTH_REQUIRED", cfg.Auth.Required, "enabled"},
+		{"LEDGER_AUTH_USERNAME", cfg.Auth.Username, "admin"},
+		{"LEDGER_AUTH_PASSWORD_HASH", cfg.Auth.PasswordHash.Value(), "hash"},
+		{"LEDGER_PULSE_URL", cfg.Pulse.URL, "http://pulse:9696"},
+		{"LEDGER_PULSE_API_KEY", cfg.Pulse.APIKey.Value(), "pulse-key"},
 	}
 	for _, c := range checks {
 		if !reflect.DeepEqual(c.got, c.want) {
@@ -91,8 +91,8 @@ func TestLoad_ReadsDatabasePath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if got := cfg.Database.Path; got != "/tmp/tracker-test.db" {
-		t.Fatalf("Database.Path = %q; want /tmp/tracker-test.db", got)
+	if got := cfg.Database.Path; got != "/tmp/ledger-test.db" {
+		t.Fatalf("Database.Path = %q; want /tmp/ledger-test.db", got)
 	}
 }
 
@@ -101,8 +101,8 @@ func TestLoad_PulseAPIKeyFileOverridesInlineKey(t *testing.T) {
 	cfgPath := writeFixture(t, dir, "config.yaml", testFixture)
 	keyFile := writeFixture(t, dir, "pulse.txt", "secret-key\n")
 
-	t.Setenv("TRACKER_PULSE_API_KEY", "inline-loses")
-	t.Setenv("TRACKER_PULSE_API_KEY_FILE", keyFile)
+	t.Setenv("LEDGER_PULSE_API_KEY", "inline-loses")
+	t.Setenv("LEDGER_PULSE_API_KEY_FILE", keyFile)
 
 	cfg, err := Load(cfgPath)
 	if err != nil {
@@ -115,14 +115,14 @@ func TestLoad_PulseAPIKeyFileOverridesInlineKey(t *testing.T) {
 
 func TestLoad_InvalidPulseAPIKeyFilePath_Errors(t *testing.T) {
 	cfgPath := writeFixture(t, t.TempDir(), "config.yaml", testFixture)
-	t.Setenv("TRACKER_PULSE_API_KEY_FILE", "/nonexistent/pulse-api-key")
+	t.Setenv("LEDGER_PULSE_API_KEY_FILE", "/nonexistent/pulse-api-key")
 	if _, err := Load(cfgPath); err == nil {
 		t.Fatal("expected error when pulse api_key_file path is invalid")
 	}
 }
 
 // The proxy and host lists must reach the config from both config.yaml and
-// the environment (comma-separated). If TRACKER_SERVER_TRUSTED_PROXIES were
+// the environment (comma-separated). If LEDGER_SERVER_TRUSTED_PROXIES were
 // silently dropped, a proxy without forwarding headers would make every
 // visitor look local.
 func TestLoad_TrustedProxiesAndAllowedHosts(t *testing.T) {
@@ -130,7 +130,7 @@ func TestLoad_TrustedProxiesAndAllowedHosts(t *testing.T) {
 	cfg, err := Load(writeFixture(t, dir, "config.yaml", `
 server:
   trusted_proxies: ["172.18.0.0/16"]
-  allowed_hosts: ["tracker.home.example.com"]
+  allowed_hosts: ["ledger.home.example.com"]
 `))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -138,21 +138,21 @@ server:
 	if got := cfg.Server.TrustedProxies; len(got) != 1 || got[0] != "172.18.0.0/16" {
 		t.Fatalf("yaml trusted_proxies = %q", got)
 	}
-	if got := cfg.Server.AllowedHosts; len(got) != 1 || got[0] != "tracker.home.example.com" {
+	if got := cfg.Server.AllowedHosts; len(got) != 1 || got[0] != "ledger.home.example.com" {
 		t.Fatalf("yaml allowed_hosts = %q", got)
 	}
 
-	t.Setenv("TRACKER_SERVER_TRUSTED_PROXIES", "10.0.0.2,172.19.0.0/16")
-	t.Setenv("TRACKER_SERVER_ALLOWED_HOSTS", "a.example.com")
+	t.Setenv("LEDGER_SERVER_TRUSTED_PROXIES", "10.0.0.2,172.19.0.0/16")
+	t.Setenv("LEDGER_SERVER_ALLOWED_HOSTS", "a.example.com")
 	cfg, err = Load(writeFixture(t, dir, "plain.yaml", testFixture))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	if got := cfg.Server.TrustedProxies; len(got) != 2 || got[0] != "10.0.0.2" || got[1] != "172.19.0.0/16" {
-		t.Fatalf("TRACKER_SERVER_TRUSTED_PROXIES = %q, want [10.0.0.2 172.19.0.0/16]", got)
+		t.Fatalf("LEDGER_SERVER_TRUSTED_PROXIES = %q, want [10.0.0.2 172.19.0.0/16]", got)
 	}
 	if got := cfg.Server.AllowedHosts; len(got) != 1 || got[0] != "a.example.com" {
-		t.Fatalf("TRACKER_SERVER_ALLOWED_HOSTS = %q", got)
+		t.Fatalf("LEDGER_SERVER_ALLOWED_HOSTS = %q", got)
 	}
 }
 

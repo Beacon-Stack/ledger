@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	dbgen "github.com/beacon-stack/tracker/internal/db/generated"
+	dbgen "github.com/beacon-stack/ledger/internal/db/generated"
 )
 
 // The env's clock is Tuesday 1 December 2026, 12:00 UTC. threePlays are

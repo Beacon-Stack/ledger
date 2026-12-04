@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/beacon-stack/tracker/internal/config"
+	"github.com/beacon-stack/ledger/internal/config"
 )
 
 // Connection states reported by Manager.Status.
@@ -19,14 +19,14 @@ const (
 type Status struct {
 	State        string `json:"state" enum:"disabled,connecting,connected,failed" doc:"Connection state"`
 	URL          string `json:"url" doc:"Configured Pulse address; empty when not configured"`
-	ServiceID    string `json:"service_id,omitempty" doc:"ID Pulse assigned to this Tracker instance"`
-	AdvertiseURL string `json:"advertise_url,omitempty" doc:"Address Tracker told Pulse it can be reached at"`
+	ServiceID    string `json:"service_id,omitempty" doc:"ID Pulse assigned to this Ledger instance"`
+	AdvertiseURL string `json:"advertise_url,omitempty" doc:"Address Ledger told Pulse it can be reached at"`
 	Error        string `json:"error,omitempty" doc:"Why registration failed"`
 }
 
 // Manager registers with Pulse in the background so a slow or absent
-// Pulse never delays Tracker's own HTTP server. Registration retries for
-// about two minutes; Pulse probes Tracker's /health during that time, so
+// Pulse never delays Ledger's own HTTP server. Registration retries for
+// about two minutes; Pulse probes Ledger's /health during that time, so
 // the server has to be up already.
 type Manager struct {
 	mu     sync.Mutex
@@ -91,7 +91,7 @@ func (m *Manager) Status() Status {
 	return m.status
 }
 
-// Integration returns the registered integration, or nil while Tracker is
+// Integration returns the registered integration, or nil while Ledger is
 // not connected to Pulse.
 func (m *Manager) Integration() *Integration {
 	if m == nil {

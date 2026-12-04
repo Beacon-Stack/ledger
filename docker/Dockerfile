@@ -30,10 +30,10 @@ COPY --from=frontend /app/web/static/ ./web/static/
 
 # No cgo dependencies (modernc.org/sqlite is pure Go), so the binary is static.
 RUN CGO_ENABLED=0 GOOS=linux go build \
-      -ldflags "-X github.com/beacon-stack/tracker/internal/version.Version=${VERSION} \
-                -X github.com/beacon-stack/tracker/internal/version.BuildTime=${BUILD_TIME} \
+      -ldflags "-X github.com/beacon-stack/ledger/internal/version.Version=${VERSION} \
+                -X github.com/beacon-stack/ledger/internal/version.BuildTime=${BUILD_TIME} \
                 -s -w" \
-      -o /tracker ./cmd/tracker
+      -o /ledger ./cmd/ledger
 
 # ── Final stage ───────────────────────────────────────────────────────────────
 FROM alpine:3.21
@@ -41,16 +41,16 @@ FROM alpine:3.21
 # ca-certificates: HTTPS to a media server reached over TLS.
 # tzdata: correct local times in the UI.
 RUN apk add --no-cache ca-certificates tzdata && \
-    adduser -D -u 1000 tracker
+    adduser -D -u 1000 ledger
 
-COPY --from=builder /tracker /usr/local/bin/tracker
+COPY --from=builder /ledger /usr/local/bin/ledger
 
 # Beacon-stack-shaped defaults: the published image expects to land in a
 # compose with a service named `pulse`. For standalone use, override these
 # in the container's `environment:` block (see docker/docker-compose.yml).
-ENV TRACKER_DATABASE_PATH=/config/tracker.db \
-    TRACKER_PULSE_URL=http://pulse:9696 \
-    TRACKER_LOG_LEVEL=info \
+ENV LEDGER_DATABASE_PATH=/config/ledger.db \
+    LEDGER_PULSE_URL=http://pulse:9696 \
+    LEDGER_LOG_LEVEL=info \
     TZ=UTC
 
 # /config holds the database and settings.
@@ -58,6 +58,6 @@ VOLUME ["/config"]
 
 EXPOSE 8787
 
-USER tracker
+USER ledger
 
-ENTRYPOINT ["/usr/local/bin/tracker"]
+ENTRYPOINT ["/usr/local/bin/ledger"]

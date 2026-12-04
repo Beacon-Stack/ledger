@@ -37,8 +37,8 @@ export interface ThemePreset {
 export const THEME_PRESETS: ThemePreset[] = [
   // ── Dark themes ──────────────────────────────────────────────────────────
   {
-    id: "tracker",
-    label: "Tracker",
+    id: "ledger",
+    label: "Ledger",
     mode: "dark",
     preview: { bg: "#0d0d12", surface: "#13131a", accent: "#f5a524", text: "#f0f0f5" },
     vars: {
@@ -497,14 +497,14 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
 ];
 
-export const DEFAULT_DARK_PRESET = "tracker";
+export const DEFAULT_DARK_PRESET = "ledger";
 export const DEFAULT_LIGHT_PRESET = "beacon-light";
 
 // ── Storage keys ──────────────────────────────────────────────────────────────
 
-const KEY_MODE = "tracker-theme-mode";
-const KEY_DARK = "tracker-theme-dark";
-const KEY_LIGHT = "tracker-theme-light";
+const KEY_MODE = "ledger-theme-mode";
+const KEY_DARK = "ledger-theme-dark";
+const KEY_LIGHT = "ledger-theme-light";
 
 // ── Apply ─────────────────────────────────────────────────────────────────────
 
@@ -555,7 +555,7 @@ export function getStoredPreset(resolvedMode: "dark" | "light"): string {
   return localStorage.getItem(key) ?? (resolvedMode === "dark" ? DEFAULT_DARK_PRESET : DEFAULT_LIGHT_PRESET);
 }
 
-/** Find a preset by ID, falling back to the Tracker default. */
+/** Find a preset by ID, falling back to the Ledger default. */
 export function findPreset(id: string): ThemePreset {
   return THEME_PRESETS.find((p) => p.id === id) ?? THEME_PRESETS[0];
 }
@@ -589,7 +589,7 @@ export function setThemePreset(resolvedMode: "dark" | "light", presetId: string)
 
 // ── UI Preferences ───────────────────────────────────────────────────────────
 
-const KEY_TOOLTIPS = "tracker-ui-tooltips";
+const KEY_TOOLTIPS = "ledger-ui-tooltips";
 
 /** Read whether tooltips are enabled (default: true). */
 export function getTooltipsEnabled(): boolean {

@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/beacon-stack/tracker/internal/core/plex"
-	dbgen "github.com/beacon-stack/tracker/internal/db/generated"
-	"github.com/beacon-stack/tracker/internal/events"
+	"github.com/beacon-stack/ledger/internal/core/plex"
+	dbgen "github.com/beacon-stack/ledger/internal/db/generated"
+	"github.com/beacon-stack/ledger/internal/events"
 )
 
 // ReadResult says what one read of the history found.

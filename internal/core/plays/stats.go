@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	dbgen "github.com/beacon-stack/tracker/internal/db/generated"
+	dbgen "github.com/beacon-stack/ledger/internal/db/generated"
 )
 
 // ErrNotFound is returned for a movie or show the record does not hold.

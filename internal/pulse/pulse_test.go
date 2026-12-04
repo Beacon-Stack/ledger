@@ -15,12 +15,12 @@ import (
 
 	"github.com/beacon-stack/pulse/pkg/sdk"
 
-	"github.com/beacon-stack/tracker/internal/config"
+	"github.com/beacon-stack/ledger/internal/config"
 )
 
 func discardLogger() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
-// fakePulse records what Tracker sends when it registers.
+// fakePulse records what Ledger sends when it registers.
 type fakePulse struct {
 	mu       sync.Mutex
 	body     map[string]any
@@ -37,21 +37,21 @@ func (f *fakePulse) handler() http.Handler {
 		f.apiKey = r.Header.Get("X-Api-Key")
 		_ = json.NewDecoder(r.Body).Decode(&f.body)
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(sdk.Service{ID: "svc-123", Name: "tracker", Type: ServiceType})
+		_ = json.NewEncoder(w).Encode(sdk.Service{ID: "svc-123", Name: "ledger", Type: ServiceType})
 	})
 	return mux
 }
 
 // The registration payload is a contract with Pulse and with every app
-// that discovers Tracker through it: Pilot and Prism look Tracker up by the
+// that discovers Ledger through it: Pilot and Prism look Ledger up by the
 // watch_history capability and call it with the api_key sent here.
 func TestNew_RegistersAsWatchTracker(t *testing.T) {
 	fake := &fakePulse{}
 	srv := httptest.NewServer(fake.handler())
 	defer srv.Close()
-	t.Setenv("ADVERTISE_HOST", "tracker.lan")
+	t.Setenv("ADVERTISE_HOST", "ledger.lan")
 
-	integ, err := New(config.PulseConfig{URL: srv.URL, APIKey: "pulse-key"}, "0.0.0.0", 8787, "tracker-own-key", discardLogger())
+	integ, err := New(config.PulseConfig{URL: srv.URL, APIKey: "pulse-key"}, "0.0.0.0", 8787, "ledger-own-key", discardLogger())
 	if err != nil || integ == nil {
 		t.Fatalf("New = %v, %v; want an integration", integ, err)
 	}
@@ -63,11 +63,11 @@ func TestNew_RegistersAsWatchTracker(t *testing.T) {
 		t.Errorf("X-Api-Key sent to Pulse = %q; want pulse-key", fake.apiKey)
 	}
 	want := map[string]any{
-		"name":       "tracker",
+		"name":       "ledger",
 		"type":       "watch-tracker",
-		"api_url":    "http://tracker.lan:8787",
-		"health_url": "http://tracker.lan:8787/health",
-		"api_key":    "tracker-own-key",
+		"api_url":    "http://ledger.lan:8787",
+		"health_url": "http://ledger.lan:8787/health",
+		"api_key":    "ledger-own-key",
 	}
 	for k, v := range want {
 		if fake.body[k] != v {
@@ -82,7 +82,7 @@ func TestNew_RegistersAsWatchTracker(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Errorf("capabilities = %v; must include %q so other apps can discover Tracker", caps, CapabilityWatchHistory)
+		t.Errorf("capabilities = %v; must include %q so other apps can discover Ledger", caps, CapabilityWatchHistory)
 	}
 	if integ.Client.ServiceID() != "svc-123" {
 		t.Errorf("ServiceID = %q; want svc-123", integ.Client.ServiceID())

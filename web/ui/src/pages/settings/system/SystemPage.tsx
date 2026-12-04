@@ -74,7 +74,7 @@ export function pulseSummary(p: PulseStatus): { tone: Tone; label: string; detai
       return {
         tone: "ok",
         label: "Connected",
-        detail: "Pilot and Prism can find Tracker through Pulse.",
+        detail: "Pilot and Prism can find Ledger through Pulse.",
       };
     case "connecting":
       return {
@@ -86,15 +86,15 @@ export function pulseSummary(p: PulseStatus): { tone: Tone; label: string; detai
       return {
         tone: "bad",
         label: "Not connected",
-        detail: "Pulse could not be reached, so other apps cannot find Tracker. Check the Pulse address and API key, then restart Tracker.",
+        detail: "Pulse could not be reached, so other apps cannot find Ledger. Check the Pulse address and API key, then restart Ledger.",
       };
     default:
       return {
         tone: "idle",
         label: "Not set up",
         detail: p.url
-          ? "A Pulse address is set but no API key. Set TRACKER_PULSE_API_KEY and restart Tracker."
-          : "Set TRACKER_PULSE_URL and TRACKER_PULSE_API_KEY so Pilot and Prism can find Tracker.",
+          ? "A Pulse address is set but no API key. Set LEDGER_PULSE_API_KEY and restart Ledger."
+          : "Set LEDGER_PULSE_URL and LEDGER_PULSE_API_KEY so Pilot and Prism can find Ledger.",
       };
   }
 }
@@ -104,7 +104,7 @@ export default function SystemPage() {
 
   return (
     <div style={{ padding: 24, maxWidth: 900 }}>
-      <PageHeader title="System" description="What Tracker is running and what it is connected to." />
+      <PageHeader title="System" description="What Ledger is running and what it is connected to." />
 
       {isLoading && <p style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>Loading…</p>}
       {error && (
@@ -134,10 +134,10 @@ export default function SystemPage() {
                       </Row>
                     )}
                     {data.pulse.advertise_url && (
-                      <Row label="Tracker is reachable at">
+                      <Row label="Ledger is reachable at">
                         <span style={mono}>{data.pulse.advertise_url}</span>
                         <p style={hint}>
-                          Other apps call Tracker at this address. If it is wrong, set ADVERTISE_HOST to this
+                          Other apps call Ledger at this address. If it is wrong, set ADVERTISE_HOST to this
                           machine's IP or DNS name.
                         </p>
                       </Row>

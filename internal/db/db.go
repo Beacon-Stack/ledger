@@ -11,7 +11,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/beacon-stack/tracker/internal/config"
+	"github.com/beacon-stack/ledger/internal/config"
 )
 
 // DB wraps the underlying sql.DB.
@@ -30,7 +30,7 @@ const pragmas = "?_pragma=busy_timeout(5000)" +
 // Open opens the SQLite database at the configured path.
 func Open(cfg config.DatabaseConfig) (*DB, error) {
 	if cfg.Path == "" {
-		return nil, fmt.Errorf("database path must not be empty (set TRACKER_DATABASE_PATH)")
+		return nil, fmt.Errorf("database path must not be empty (set LEDGER_DATABASE_PATH)")
 	}
 
 	sqlDB, err := sql.Open("sqlite", "file:"+cfg.Path+pragmas)
@@ -39,7 +39,7 @@ func Open(cfg config.DatabaseConfig) (*DB, error) {
 	}
 
 	// SQLite permits only one writer; a single connection serializes access
-	// and removes SQLITE_BUSY contention. Tracker's write rate is low (a few
+	// and removes SQLITE_BUSY contention. Ledger's write rate is low (a few
 	// rows per play), so one connection is enough.
 	sqlDB.SetMaxOpenConns(1)
 

@@ -1,4 +1,4 @@
-module github.com/beacon-stack/tracker
+module github.com/beacon-stack/ledger
 
 go 1.25.0
 

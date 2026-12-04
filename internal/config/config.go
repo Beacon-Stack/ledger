@@ -1,10 +1,10 @@
-// Package config loads Tracker's configuration from config.yaml and
-// TRACKER_* environment variables.
+// Package config loads Ledger's configuration from config.yaml and
+// LEDGER_* environment variables.
 package config
 
 // Config holds all application configuration.
 // Values are loaded from config.yaml and can be overridden by
-// TRACKER_* environment variables (e.g. TRACKER_SERVER_PORT=8787).
+// LEDGER_* environment variables (e.g. LEDGER_SERVER_PORT=8787).
 type Config struct {
 	Server   ServerConfig   `mapstructure:"server"`
 	Database DatabaseConfig `mapstructure:"database"`
@@ -21,13 +21,13 @@ type Config struct {
 type ServerConfig struct {
 	Host string `mapstructure:"host"`
 	Port int    `mapstructure:"port"`
-	// TrustedProxies are reverse proxies in front of Tracker, as IPs or
+	// TrustedProxies are reverse proxies in front of Ledger, as IPs or
 	// CIDRs. A request from one of them must carry X-Forwarded-For (or a
 	// similar header) naming the real client; without it, the client is
 	// treated as remote and must log in.
 	TrustedProxies []string `mapstructure:"trusted_proxies"`
 	// AllowedHosts are extra host names under which browsers on your
-	// network may open Tracker without logging in. IP addresses, localhost,
+	// network may open Ledger without logging in. IP addresses, localhost,
 	// single-label names (http://nas:8787) and .local/.lan/.home.arpa/
 	// .internal names are always allowed.
 	AllowedHosts []string `mapstructure:"allowed_hosts"`

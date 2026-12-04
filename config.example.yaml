@@ -1,18 +1,18 @@
-# Tracker configuration. Every key can also be set with an environment
-# variable: TRACKER_<SECTION>_<KEY>, e.g. TRACKER_SERVER_PORT=8787.
+# Ledger configuration. Every key can also be set with an environment
+# variable: LEDGER_<SECTION>_<KEY>, e.g. LEDGER_SERVER_PORT=8787.
 
 server:
   host: "0.0.0.0"
   port: 8787
-  # Reverse proxies in front of Tracker (IPs or CIDRs). A request from one of
+  # Reverse proxies in front of Ledger (IPs or CIDRs). A request from one of
   # them must carry X-Forwarded-For; otherwise the client counts as remote.
   # trusted_proxies: ["172.18.0.0/16"]
-  # Extra host names under which browsers on your network may open Tracker
+  # Extra host names under which browsers on your network may open Ledger
   # without logging in. IPs, localhost and .local/.lan names always work.
-  # allowed_hosts: ["tracker.home.example.com"]
+  # allowed_hosts: ["ledger.home.example.com"]
 
 database:
-  # path: /config/tracker.db  # SQLite file; defaults to /config or ~/.config/tracker
+  # path: /config/ledger.db  # SQLite file; defaults to /config or ~/.config/ledger
 
 log:
   level: info   # debug, info, warn, error

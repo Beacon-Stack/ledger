@@ -1,18 +1,19 @@
-# Tracker: notes for Claude Code
+# Ledger: notes for Claude Code
 
-Tracker is the Beacon stack's record of what was watched. It reads the
+Ledger is the Beacon stack's record of what was watched. It reads the
 play history from a Plex server into its own database and serves it to
 people (the web UI) and to the other apps (Pilot, Prism). It registers
 with Pulse as type `watch-tracker`, capability `watch_history`. Port 8787.
 
-"Tracker" is a working name. It lives in one constant,
-`internal/version/version.go`, plus the module path, the `TRACKER_` env
-prefix and the image name.
+The app was called "tracker" while it was being built; the Pulse type
+(`watch-tracker`) and the plan file (`../plans/watch-tracker.md`) keep
+that word. The app's own name is in `internal/version/version.go`, the
+module path, the `LEDGER_` env prefix and the image name.
 
 ## Working here
 
 - Work on a branch and merge through a pull request. Never commit to `main`.
-- `gh` commands target `Beacon-Stack/tracker`.
+- `gh` commands target `Beacon-Stack/ledger`.
 - `make check` before pushing: lint, Go tests, frontend type-check and tests.
 - Comments say what the code does and why, not how it got that way;
   history belongs in the commit message.
@@ -28,9 +29,9 @@ prefix and the image name.
 ## Layout
 
 ```
-cmd/tracker/            entry point and wiring
+cmd/ledger/            entry point and wiring
 internal/api/           router, middleware (auth), v1 handlers, ws hub
-internal/config/        Viper config (TRACKER_* env vars)
+internal/config/        Viper config (LEDGER_* env vars)
 internal/db/            SQLite open, goose migrations, sqlc queries
 internal/pulse/         Pulse registration
 internal/events/        in-process event bus

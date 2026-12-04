@@ -1,4 +1,4 @@
-// Package api builds Tracker's HTTP router.
+// Package api builds Ledger's HTTP router.
 package api
 
 import (
@@ -13,12 +13,12 @@ import (
 
 	beaconlog "github.com/beacon-stack/pulse/pkg/log"
 
-	"github.com/beacon-stack/tracker/internal/api/middleware"
-	v1 "github.com/beacon-stack/tracker/internal/api/v1"
-	"github.com/beacon-stack/tracker/internal/api/ws"
-	"github.com/beacon-stack/tracker/internal/config"
-	"github.com/beacon-stack/tracker/internal/pulse"
-	"github.com/beacon-stack/tracker/internal/version"
+	"github.com/beacon-stack/ledger/internal/api/middleware"
+	v1 "github.com/beacon-stack/ledger/internal/api/v1"
+	"github.com/beacon-stack/ledger/internal/api/ws"
+	"github.com/beacon-stack/ledger/internal/config"
+	"github.com/beacon-stack/ledger/internal/pulse"
+	"github.com/beacon-stack/ledger/internal/version"
 )
 
 // RouterConfig holds everything the router needs.
