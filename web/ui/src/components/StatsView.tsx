@@ -1,19 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { card, sectionHeader } from "@/lib/styles";
-import { timeAgo } from "@/lib/utils";
+import { formatDate, timeAgo } from "@/lib/utils";
 import {
   WEEKDAYS,
+  WEEKDAY_NAMES,
   formatDay,
   formatHour,
   formatMeasured,
   formatMinutes,
   listNames,
   measured,
+  pad2,
   type Measure,
 } from "@/lib/format";
 import { usePeople } from "@/api/plays";
-import { imageUrl, useStats, type Bucket, type Split, type Stats, type TopTitle } from "@/api/stats";
+import { imageUrl, useSlice, useStats, type Bucket, type SliceParam, type SlicePlay, type Split, type Stats, type TopTitle } from "@/api/stats";
 import ColumnChart, { Legend, type ChartColumn, type ChartSeries } from "@/components/ColumnChart";
 import Poster from "@/components/Poster";
 
@@ -129,6 +131,89 @@ function ChartCard({ title, children, legend = true }: { title: string; children
         {legend && <Legend series={[...SERIES].reverse()} />}
       </div>
       {children}
+    </section>
+  );
+}
+
+/** A column someone clicked: which one, and what to call it. */
+interface Pick {
+  slice: SliceParam;
+  label: string;
+  /** The period and person it was picked under; a change of either closes it. */
+  scope: string;
+}
+
+function slicePlayLink(p: SlicePlay): string | undefined {
+  if (p.kind === "movie") return `/movies/${p.title_id}`;
+  return p.show_key ? `/shows/${p.show_key}` : undefined;
+}
+
+/** What was played in the column picked, under its chart. */
+function SlicePanel({ days, personId, pick, onClose }: { days: number; personId: string; pick: Pick; onClose: () => void }) {
+  const slice = useSlice(days, personId, pick.slice);
+  const plays = slice.data?.plays ?? [];
+  return (
+    <section
+      aria-label={`Played ${pick.label}`}
+      style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--color-border-subtle)" }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, marginBottom: 8 }}>
+        <h3 style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>
+          {pick.label}
+          {slice.data && (
+            <span style={{ color: "var(--color-text-muted)", fontWeight: 400 }}>
+              {" "}
+              · {plays.length} {plays.length === 1 ? "play" : "plays"}
+            </span>
+          )}
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{ border: 0, background: "none", padding: 0, fontSize: 12, cursor: "pointer", color: "var(--color-text-secondary)" }}
+        >
+          Close
+        </button>
+      </div>
+      {slice.isLoading && <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: 0 }}>Loading…</p>}
+      {slice.error && (
+        <p role="alert" style={{ fontSize: 13, color: "var(--color-danger)", margin: 0 }}>
+          Could not load the plays: {slice.error.message}
+        </p>
+      )}
+      {slice.data && plays.length === 0 && (
+        <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: 0 }}>Nothing was played then.</p>
+      )}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 320, overflowY: "auto" }}>
+        {plays.map((p) => {
+          const episode = p.kind === "episode";
+          const main = episode ? p.show_title || p.title : p.title;
+          const detail = episode ? `S${pad2(p.season)}E${pad2(p.episode)} · ${p.title}` : p.year ? String(p.year) : "";
+          return (
+            <li key={p.id}>
+              <MaybeLink
+                to={slicePlayLink(p)}
+                className="tk-row"
+                style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 8px", margin: "0 -8px" }}
+              >
+                <Poster path={p.poster} title={main} width={30} radius={3} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="tk-link-title" style={{ fontSize: 13, fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {main}
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--color-text-muted)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {detail}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", fontSize: 12, whiteSpace: "nowrap" }}>
+                  <div>{p.person_name}</div>
+                  <div style={{ color: "var(--color-text-muted)" }}>{formatDate(p.watched_at, true)}</div>
+                </div>
+              </MaybeLink>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -413,6 +498,20 @@ export default function StatsView({ personId: fixedPerson }: StatsViewProps) {
   const [measure, setMeasure] = useState<Measure>("plays");
   const stats = useStats(days, personId);
   const range = RANGES.find((r) => r.days === days) ?? RANGES[2];
+
+  // One column is open at a time, and only for the period and person it
+  // was picked under.
+  const scope = `${days}/${personId}`;
+  const [picked, setPicked] = useState<Pick | null>(null);
+  const pick = picked?.scope === scope ? picked : null;
+  const toggle = (slice: SliceParam, label: string) =>
+    setPicked(pick?.slice === slice ? null : { slice, label, scope });
+  const panel = (kind: "bucket" | "weekday" | "hour") =>
+    pick?.slice.startsWith(`${kind}=`) ? (
+      <SlicePanel days={days} personId={personId} pick={pick} onClose={() => setPicked(null)} />
+    ) : null;
+  const selectedIn = (kind: "bucket" | "weekday" | "hour", keys: string[]) =>
+    pick?.slice.startsWith(`${kind}=`) ? keys.indexOf(pick.slice.slice(kind.length + 1)) : null;
   const format = (v: number) => formatMeasured(v, measure);
 
   return (
@@ -490,11 +589,21 @@ export default function StatsView({ personId: fixedPerson }: StatsViewProps) {
                     columns={bucketColumns(stats.data.buckets, stats.data.bucket_unit, measure)}
                     format={format}
                     height={190}
+                    selected={selectedIn("bucket", stats.data.buckets.map((b) => b.start))}
+                    onSelect={(i) => {
+                      const b = stats.data.buckets[i];
+                      if (!b) return;
+                      toggle(
+                        `bucket=${b.start}`,
+                        stats.data.bucket_unit === "week" ? `Week of ${formatDay(b.start)}` : formatDay(b.start, true),
+                      );
+                    }}
                   />
+                  {panel("bucket")}
                 </ChartCard>
               </div>
 
-              <div className="tk-two tk-rise" style={{ animationDelay: "120ms" }}>
+              <div className="tk-two tk-rise" style={{ animationDelay: "120ms", alignItems: "start" }}>
                 <ChartCard title="By day of the week">
                   <ColumnChart
                     title={`${measure === "plays" ? "Plays" : "Time watched"} by day of the week`}
@@ -506,7 +615,10 @@ export default function StatsView({ personId: fixedPerson }: StatsViewProps) {
                       values: values(d, measure),
                     }))}
                     format={format}
+                    selected={selectedIn("weekday", ["0", "1", "2", "3", "4", "5", "6"])}
+                    onSelect={(i) => toggle(`weekday=${i}`, `${WEEKDAY_NAMES[i] ?? ""}s`)}
                   />
+                  {panel("weekday")}
                 </ChartCard>
                 <ChartCard title="By time of day">
                   <ColumnChart
@@ -519,7 +631,10 @@ export default function StatsView({ personId: fixedPerson }: StatsViewProps) {
                       values: values(h, measure),
                     }))}
                     format={format}
+                    selected={selectedIn("hour", Array.from({ length: 24 }, (_, h) => String(h)))}
+                    onSelect={(i) => toggle(`hour=${i}`, `Finished between ${formatHour(i)} and ${formatHour((i + 1) % 24)}`)}
                   />
+                  {panel("hour")}
                 </ChartCard>
               </div>
 

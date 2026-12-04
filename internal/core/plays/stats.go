@@ -185,6 +185,123 @@ func showKey(ratingKey, title string) (group, open string) {
 	return "title:" + title, ""
 }
 
+// period is the stretch of days a summary covers and how it is cut into
+// columns. Stats and Slice share it so a column's plays are exactly the
+// ones its bar counted.
+type period struct {
+	from  time.Time // first day
+	today time.Time
+	unit  string // "day" or "week"
+}
+
+// period works out the stretch for rows (newest first) and a number of
+// days back, 0 meaning from the oldest play.
+func (s *Service) period(rows []dbgen.ListPlaysDetailedRow, days int, loc *time.Location) period {
+	pd := period{today: dayOf(s.now().In(loc)), unit: "day"}
+	switch {
+	case days > 0:
+		pd.from = pd.today.AddDate(0, 0, -(days - 1))
+	case len(rows) > 0:
+		pd.from = dayOf(parseStamp(rows[len(rows)-1].WatchedAt).In(loc))
+	default:
+		pd.from = pd.today
+	}
+	if int(pd.today.Sub(pd.from).Hours()/24)+1 > 45 {
+		pd.unit = "week"
+	}
+	return pd
+}
+
+func (pd period) step() int {
+	if pd.unit == "week" {
+		return 7
+	}
+	return 1
+}
+
+// bucketStart is the day a time's column starts on: the day itself, or
+// the Monday of its week.
+func (pd period) bucketStart(t time.Time) time.Time {
+	d := dayOf(t)
+	if pd.unit == "week" {
+		d = d.AddDate(0, 0, -mondayIndex(d))
+	}
+	return d
+}
+
+// SliceFilter picks the plays behind one column of a chart: the same
+// people, days and time zone as the StatsFilter that drew it, and one of
+// Bucket, Weekday or Hour.
+type SliceFilter struct {
+	StatsFilter
+	// Bucket is a column of the Over Time chart, by its Start.
+	Bucket string
+	// Weekday is a column of the weekday chart, 0 for Monday; nil for none.
+	Weekday *int
+	// Hour is a column of the hour chart; nil for none.
+	Hour *int
+}
+
+// SlicePlay is one play behind a chart column.
+type SlicePlay struct {
+	ID         string
+	WatchedAt  time.Time
+	PersonID   string
+	PersonName string
+	Kind       string
+	Title      string
+	Year       int64
+	ShowTitle  string
+	Season     int64
+	Episode    int64
+	TitleID    string
+	ShowKey    string
+	Poster     string
+	PlayerName string
+}
+
+// Slice lists the plays one chart column counted, newest first.
+func (s *Service) Slice(ctx context.Context, f SliceFilter) ([]SlicePlay, error) {
+	loc := f.Loc
+	if loc == nil {
+		loc = time.UTC
+	}
+	rows, err := s.q.ListPlaysDetailed(ctx, dbgen.ListPlaysDetailedParams{PersonID: f.PersonID})
+	if err != nil {
+		return nil, fmt.Errorf("loading plays: %w", err)
+	}
+	pd := s.period(rows, f.Days, loc)
+
+	out := []SlicePlay{}
+	for _, r := range rows {
+		at := parseStamp(r.WatchedAt).In(loc)
+		if at.Before(pd.from) {
+			continue
+		}
+		switch {
+		case f.Bucket != "":
+			if pd.bucketStart(at).Format("2006-01-02") != f.Bucket {
+				continue
+			}
+		case f.Weekday != nil:
+			if mondayIndex(at) != *f.Weekday {
+				continue
+			}
+		case f.Hour != nil:
+			if at.Hour() != *f.Hour {
+				continue
+			}
+		}
+		out = append(out, SlicePlay{
+			ID: r.ID, WatchedAt: at, PersonID: r.PersonID, PersonName: r.PersonName,
+			Kind: r.Kind, Title: r.Title, Year: r.Year, ShowTitle: r.ShowTitle,
+			Season: r.Season, Episode: r.Episode, TitleID: r.TitleID, ShowKey: r.ShowRatingKey,
+			Poster: poster(r.Kind, r.Thumb, r.ShowThumb), PlayerName: r.PlayerName,
+		})
+	}
+	return out, nil
+}
+
 // Stats summarises the plays the filter selects.
 func (s *Service) Stats(ctx context.Context, f StatsFilter) (Stats, error) {
 	loc := f.Loc
@@ -196,35 +313,12 @@ func (s *Service) Stats(ctx context.Context, f StatsFilter) (Stats, error) {
 		return Stats{}, fmt.Errorf("loading plays: %w", err)
 	}
 
-	today := dayOf(s.now().In(loc))
-	var from time.Time
-	if f.Days > 0 {
-		from = today.AddDate(0, 0, -(f.Days - 1))
-	} else if len(rows) > 0 {
-		// Rows are newest first.
-		from = dayOf(parseStamp(rows[len(rows)-1].WatchedAt).In(loc))
-	} else {
-		from = today
-	}
-
-	st := Stats{From: from, BucketUnit: "day"}
-	span := int(today.Sub(from).Hours()/24) + 1
-	if span > 45 {
-		st.BucketUnit = "week"
-	}
-	bucketStart := func(t time.Time) time.Time {
-		d := dayOf(t)
-		if st.BucketUnit == "week" {
-			d = d.AddDate(0, 0, -mondayIndex(d))
-		}
-		return d
-	}
-	step := 1
-	if st.BucketUnit == "week" {
-		step = 7
-	}
+	pd := s.period(rows, f.Days, loc)
+	from := pd.from
+	st := Stats{From: from, BucketUnit: pd.unit}
+	bucketStart := pd.bucketStart
 	index := map[string]int{}
-	for d := bucketStart(from); !d.After(today); d = d.AddDate(0, 0, step) {
+	for d := bucketStart(from); !d.After(pd.today); d = d.AddDate(0, 0, pd.step()) {
 		key := d.Format("2006-01-02")
 		index[key] = len(st.Buckets)
 		st.Buckets = append(st.Buckets, Bucket{Start: key})
