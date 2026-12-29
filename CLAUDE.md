@@ -39,6 +39,7 @@ internal/safedialer/    SSRF-safe HTTP transports
 internal/core/plex/     Plex client: history, items, accounts, devices
 internal/core/plays/    the play record: server connection, reading the
                         history, listing, coverage, the background collector
+internal/appmetrics/    Ledger's own figures for /metrics
 internal/core/plextest/ a fake Plex server for tests
 web/ui/                 React 19 + Vite + Tailwind v4; built into web/static/
 ```
@@ -96,6 +97,28 @@ sizes (`plex.ValidImagePath`, `plays.ImageSize`), so it cannot be turned
 into a way to read anything else from Plex. `TestImage` holds the list
 of paths that must be refused before any request is made. Don't widen
 the pattern without adding to that list.
+
+## Metrics
+
+`GET /metrics` serves Ledger's figures for Prometheus, on `protected`
+like the API: a scraper on a local address needs nothing, any other sends
+`X-Api-Key`. The core every Beacon app has (`beacon_*`, `go_*`,
+`process_*`) comes from `pulse/pkg/metrics`; Ledger's own are `ledger_*`.
+
+- What is counted from the database when asked, and what is read from
+  memory, is in `internal/appmetrics/`. Its SQL is in
+  `internal/db/queries/sqlite/metrics.sql`. There is one database
+  connection, so these queries hold up everything else: keep them to
+  plain counts.
+- What is counted as it happens (reads of the history, requests to Plex,
+  the caches) is in `internal/core/plays/metrics.go`. A new kind of Plex
+  request goes in `plex.Requests`, a new outcome in `plex.Outcomes`.
+- A label's values are a small fixed set. Never a title, a person, a
+  player, a path, an address or an error text: who watched what stays in
+  the API. `TestMetrics_LedgerFigures` checks that none of them, nor the
+  API key or the Plex token, is in the scrape.
+- What is not known is left out, not shown as 0
+  (`TestMetrics_NothingSetUp`).
 
 ## Charts
 

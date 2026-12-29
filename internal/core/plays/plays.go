@@ -48,6 +48,9 @@ type Service struct {
 
 	images imageCache
 	live   nowCache
+
+	// metrics is set by Instrument; nil counts nothing.
+	metrics *serviceMetrics
 }
 
 // New creates a Service. bus may be nil.
@@ -57,6 +60,14 @@ func New(db *sql.DB, bus *events.Bus, logger *slog.Logger) *Service {
 
 // SetHTTPClient replaces the client used to reach the media server.
 func (s *Service) SetHTTPClient(c *http.Client) { s.httpClient = c }
+
+// plexClient returns a client for the media server whose requests are
+// counted.
+func (s *Service) plexClient(url, token string) *plex.Client {
+	c := plex.New(url, token, s.httpClient)
+	c.SetObserver(s.metrics.plexRequest)
+	return c
+}
 
 func stamp(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
@@ -137,7 +148,7 @@ func (s *Service) SetServer(ctx context.Context, rawURL, token string) (Server, 
 		token = existing.Token
 	}
 
-	info, err := plex.New(cleanURL, token, s.httpClient).Identify(ctx)
+	info, err := s.plexClient(cleanURL, token).Identify(ctx)
 	switch {
 	case errors.Is(err, plex.ErrUnauthorized):
 		return Server{}, InvalidServerError{"the server refused the token"}

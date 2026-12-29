@@ -10,6 +10,11 @@ import (
 
 type Querier interface {
 	CountPlays(ctx context.Context, arg CountPlaysParams) (int64, error)
+	// How many plays there are of movies and of episodes, and the running
+	// time of what was played.
+	CountPlaysByKind(ctx context.Context) ([]CountPlaysByKindRow, error)
+	// artwork_wanted counts the titles ListTitlesWithoutArtwork returns.
+	CountTitlesByKind(ctx context.Context) ([]CountTitlesByKindRow, error)
 	CreatePlay(ctx context.Context, arg CreatePlayParams) error
 	CreateServer(ctx context.Context, arg CreateServerParams) (Server, error)
 	CreateTitle(ctx context.Context, arg CreateTitleParams) (Title, error)
@@ -28,6 +33,7 @@ type Querier interface {
 	PlayTotals(ctx context.Context) (PlayTotalsRow, error)
 	RecordServerFullRead(ctx context.Context, arg RecordServerFullReadParams) error
 	RecordServerRead(ctx context.Context, arg RecordServerReadParams) error
+	RecordSummary(ctx context.Context) (RecordSummaryRow, error)
 	SetTitleArtwork(ctx context.Context, arg SetTitleArtworkParams) error
 	ShowTMDBID(ctx context.Context, arg ShowTMDBIDParams) (int64, error)
 	UpdateServerConnection(ctx context.Context, arg UpdateServerConnectionParams) (Server, error)

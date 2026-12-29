@@ -23,6 +23,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/beacon-stack/pulse/pkg/metrics"
 	"github.com/coder/websocket"
 
 	"github.com/beacon-stack/ledger/internal/api/middleware"
@@ -95,6 +96,7 @@ func newTestEnvWith(t *testing.T, apiKey string, settings middleware.AuthSetting
 		Static: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = w.Write([]byte("<!doctype html><title>spa</title>"))
 		}),
+		Metrics: metrics.New(metrics.Options{App: "ledger"}),
 	})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
@@ -167,6 +169,7 @@ var protectedEndpoints = []struct{ method, path string }{
 	{"GET", "/api/v1/movies/abc"},
 	{"GET", "/api/v1/shows/300"},
 	{"GET", "/api/v1/image?path=/library/metadata/1/thumb/2&size=poster"},
+	{"GET", "/metrics"},
 	{"GET", "/api/openapi.json"},
 	{"GET", "/api/docs"},
 	// Unknown /api paths must not reveal which routes exist.

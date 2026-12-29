@@ -12,6 +12,7 @@ import (
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 
 	beaconlog "github.com/beacon-stack/pulse/pkg/log"
+	"github.com/beacon-stack/pulse/pkg/metrics"
 
 	"github.com/beacon-stack/ledger/internal/api/middleware"
 	v1 "github.com/beacon-stack/ledger/internal/api/v1"
@@ -44,6 +45,8 @@ type RouterConfig struct {
 	// Static serves the embedded web UI for every path no API route
 	// matches. Nil serves no UI (tests).
 	Static http.Handler
+	// Metrics is what GET /metrics serves. Nil leaves the route out.
+	Metrics *metrics.Registry
 }
 
 // NewRouter builds and returns the application HTTP handler.
@@ -60,6 +63,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	r.Use(middleware.SecurityHeaders)
 	r.Use(middleware.MaxRequestBodySize(1 << 20)) // 1 MiB
 	r.Use(beaconlog.RequestLogger(cfg.Logger, beaconlog.RequestOptions{}))
+	// Outside Recovery, so the 500 a panic becomes is counted.
+	r.Use(cfg.Metrics.Middleware)
 	r.Use(middleware.Recovery(cfg.Logger))
 
 	// Unauthenticated health check for container probes and Pulse.
@@ -81,6 +86,14 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	// request from a local address. Auth is attached per route rather
 	// than by path prefix so nothing can route around it.
 	protected := r.With(auth.Middleware)
+
+	// Metrics for Prometheus. On `protected` like the API: the figures say
+	// how much is watched and when. A scraper on a local address gets in as
+	// any local caller does; one elsewhere, or any when a login is required
+	// everywhere, sends X-Api-Key.
+	if cfg.Metrics != nil {
+		protected.Method(http.MethodGet, "/metrics", cfg.Metrics.Handler())
+	}
 
 	// WebSocket endpoint: registered directly on chi so the upgrade
 	// bypasses the huma JSON stack. The hub does no auth of its own.

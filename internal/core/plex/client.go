@@ -36,6 +36,7 @@ type Client struct {
 	baseURL string
 	token   string
 	http    *http.Client
+	observe Observer
 }
 
 // New returns a client for the server at baseURL (see CleanURL). A nil
@@ -70,8 +71,16 @@ func CleanURL(raw string) (string, error) {
 	return u.Scheme + "://" + u.Host, nil
 }
 
-// get fetches path and decodes the XML answer into out.
-func (c *Client) get(ctx context.Context, path string, header map[string]string, out any) error {
+// get fetches path and decodes the XML answer into out. request is what
+// the observer is told was asked for.
+func (c *Client) get(ctx context.Context, request, path string, header map[string]string, out any) error {
+	start := time.Now()
+	err := c.fetch(ctx, path, header, out)
+	c.observed(request, start, err)
+	return err
+}
+
+func (c *Client) fetch(ctx context.Context, path string, header map[string]string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
 	if err != nil {
 		return fmt.Errorf("plex: building request: %w", err)
@@ -97,7 +106,7 @@ func (c *Client) get(ctx context.Context, path string, header map[string]string,
 	case http.StatusNotFound:
 		return ErrNotFound
 	default:
-		return fmt.Errorf("plex: %s answered %d", pathOnly(path), resp.StatusCode)
+		return statusError{what: pathOnly(path), code: resp.StatusCode}
 	}
 
 	if err := xml.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(out); err != nil {
@@ -127,11 +136,14 @@ func (c *Client) Identify(ctx context.Context) (Server, error) {
 		MachineID string   `xml:"machineIdentifier,attr"`
 		Version   string   `xml:"version,attr"`
 	}
-	if err := c.get(ctx, "/", nil, &root); err != nil {
-		return Server{}, err
+	start := time.Now()
+	err := c.fetch(ctx, "/", nil, &root)
+	if err == nil && root.MachineID == "" {
+		err = errors.New("plex: the address answered, but not as a Plex server")
 	}
-	if root.MachineID == "" {
-		return Server{}, errors.New("plex: the address answered, but not as a Plex server")
+	c.observed(RequestIdentify, start, err)
+	if err != nil {
+		return Server{}, err
 	}
 	return Server{Name: root.Name, MachineID: root.MachineID, Version: root.Version}, nil
 }
@@ -186,7 +198,7 @@ func (c *Client) History(ctx context.Context, since time.Time) ([]Play, error) {
 	var plays []Play
 	for start := 0; ; start += pageSize {
 		var page historyPage
-		err := c.get(ctx, path, map[string]string{
+		err := c.get(ctx, RequestHistory, path, map[string]string{
 			"X-Plex-Container-Start": strconv.Itoa(start),
 			"X-Plex-Container-Size":  strconv.Itoa(pageSize),
 		}, &page)
@@ -271,7 +283,7 @@ func (c *Client) Item(ctx context.Context, ratingKey string) (Item, error) {
 		Videos      []itemXML `xml:"Video"`
 		Directories []itemXML `xml:"Directory"`
 	}
-	if err := c.get(ctx, "/library/metadata/"+ratingKey+"?includeGuids=1", nil, &page); err != nil {
+	if err := c.get(ctx, RequestItem, "/library/metadata/"+ratingKey+"?includeGuids=1", nil, &page); err != nil {
 		return Item{}, err
 	}
 	found := append(page.Videos, page.Directories...)
@@ -351,7 +363,7 @@ func (c *Client) Accounts(ctx context.Context) ([]Account, error) {
 			Name string `xml:"name,attr"`
 		} `xml:"Account"`
 	}
-	if err := c.get(ctx, "/accounts", nil, &page); err != nil {
+	if err := c.get(ctx, RequestAccounts, "/accounts", nil, &page); err != nil {
 		return nil, err
 	}
 	out := make([]Account, 0, len(page.Accounts))
@@ -378,7 +390,7 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 			Platform string `xml:"platform,attr"`
 		} `xml:"Device"`
 	}
-	if err := c.get(ctx, "/devices", nil, &page); err != nil {
+	if err := c.get(ctx, RequestDevices, "/devices", nil, &page); err != nil {
 		return nil, err
 	}
 	out := make([]Device, 0, len(page.Devices))
@@ -404,6 +416,13 @@ func (c *Client) Image(ctx context.Context, path string, width, height int) ([]b
 	if !ValidImagePath(path) {
 		return nil, "", fmt.Errorf("plex: %q is not a picture path", path)
 	}
+	start := time.Now()
+	data, ctype, err := c.fetchImage(ctx, path, width, height)
+	c.observed(RequestImage, start, err)
+	return data, ctype, err
+}
+
+func (c *Client) fetchImage(ctx context.Context, path string, width, height int) ([]byte, string, error) {
 	q := url.Values{}
 	q.Set("width", strconv.Itoa(width))
 	q.Set("height", strconv.Itoa(height))
@@ -427,7 +446,7 @@ func (c *Client) Image(ctx context.Context, path string, width, height int) ([]b
 	case http.StatusNotFound:
 		return nil, "", ErrNotFound
 	default:
-		return nil, "", fmt.Errorf("plex: the picture request answered %d", resp.StatusCode)
+		return nil, "", statusError{what: "the picture request", code: resp.StatusCode}
 	}
 	ctype := resp.Header.Get("Content-Type")
 	if !strings.HasPrefix(ctype, "image/") {
@@ -498,7 +517,7 @@ func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
 			} `xml:"Media"`
 		} `xml:"Video"`
 	}
-	if err := c.get(ctx, "/status/sessions", nil, &page); err != nil {
+	if err := c.get(ctx, RequestSessions, "/status/sessions", nil, &page); err != nil {
 		return nil, err
 	}
 	out := make([]Session, 0, len(page.Videos))

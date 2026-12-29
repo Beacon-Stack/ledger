@@ -20,11 +20,13 @@ import (
 	beaconlog "github.com/beacon-stack/pulse/pkg/log"
 	"github.com/beacon-stack/pulse/pkg/log/plugins/file"
 	"github.com/beacon-stack/pulse/pkg/log/plugins/loki"
+	"github.com/beacon-stack/pulse/pkg/metrics"
 
 	"github.com/beacon-stack/ledger/internal/api"
 	"github.com/beacon-stack/ledger/internal/api/middleware"
 	v1 "github.com/beacon-stack/ledger/internal/api/v1"
 	"github.com/beacon-stack/ledger/internal/api/ws"
+	"github.com/beacon-stack/ledger/internal/appmetrics"
 	"github.com/beacon-stack/ledger/internal/config"
 	"github.com/beacon-stack/ledger/internal/core/plays"
 	"github.com/beacon-stack/ledger/internal/db"
@@ -67,6 +69,10 @@ func run() error {
 		Level:   cfg.Log.Level,
 		Format:  cfg.Log.Format,
 	})
+	// What /metrics serves. The logger is wrapped first, so every line
+	// written from here on is counted by level.
+	appMetrics := metrics.New(metrics.Options{App: version.AppName, Version: version.Version, BuildTime: version.BuildTime})
+	logger = appMetrics.WrapLogger(logger)
 	slog.SetDefault(logger)
 	defer logSystem.Close(context.Background())
 	addLogSinks(logger, logSystem)
@@ -147,6 +153,7 @@ func run() error {
 	// The collector reads the media server's history at start, every few
 	// minutes after, and when the API asks.
 	playSvc := plays.New(database.SQL, bus, logger)
+	playSvc.Instrument(appMetrics.Registerer())
 	collector := plays.NewCollector(playSvc)
 	collectCtx, stopCollector := context.WithCancel(context.Background())
 	collectDone := make(chan struct{})
@@ -166,6 +173,18 @@ func run() error {
 	// answering /health when Pulse probes it.
 	pulseMgr := pulse.Start(cfg.Pulse, cfg.Server.Host, cfg.Server.Port, cfg.Auth.APIKey.Value(), logger)
 	defer pulseMgr.Close()
+	pulseMgr.Instrument(appMetrics.Registerer())
+
+	// ── Metrics ───────────────────────────────────────────────────────────
+	appMetrics.DB(database.SQL, "main")
+	appmetrics.Register(appMetrics, appmetrics.Deps{
+		DB:         database.SQL,
+		Plays:      playSvc,
+		ReadQueued: collector.Queued,
+		WSClients:  wsHub.Clients,
+		WSDropped:  wsHub.Dropped,
+		PulseState: func() string { return pulseMgr.Status().State },
+	})
 
 	// ── HTTP server ───────────────────────────────────────────────────────
 	router := api.NewRouter(api.RouterConfig{
@@ -186,6 +205,7 @@ func run() error {
 		LogSystem:   logSystem,
 		DockerLogs:  beaconlog.NewDockerLogsReader(),
 		Static:      web.ServeStatic(),
+		Metrics:     appMetrics,
 	})
 
 	addr := net.JoinHostPort(cfg.Server.Host, strconv.Itoa(cfg.Server.Port))
