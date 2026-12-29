@@ -48,8 +48,10 @@ func (s *Service) Read(ctx context.Context, full bool) (ReadResult, error) {
 	}
 
 	started := s.now()
+	finished := s.metrics.readStarted(full)
 	res, err := s.read(ctx, srv, since)
 	res.Full = full
+	finished(ctx, res, err)
 
 	errText := ""
 	if err != nil {
@@ -84,7 +86,7 @@ func (s *Service) Read(ctx context.Context, full bool) (ReadResult, error) {
 
 func (s *Service) read(ctx context.Context, srv dbgen.Server, since time.Time) (ReadResult, error) {
 	var res ReadResult
-	client := plex.New(srv.Url, srv.Token, s.httpClient)
+	client := s.plexClient(srv.Url, srv.Token)
 
 	history, err := client.History(ctx, since)
 	if err != nil {

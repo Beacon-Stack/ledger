@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/prometheus/client_golang/prometheus"
+
 	"github.com/beacon-stack/ledger/internal/config"
 )
 
@@ -14,6 +16,9 @@ const (
 	StateConnected  = "connected"  // registered and sending heartbeats
 	StateFailed     = "failed"     // Pulse was unreachable; running standalone
 )
+
+// States lists every connection state.
+var States = []string{StateDisabled, StateConnecting, StateConnected, StateFailed}
 
 // Status describes the Pulse connection for the system status endpoint.
 type Status struct {
@@ -33,7 +38,10 @@ type Manager struct {
 	status Status
 	integ  *Integration
 	closed bool
-	done   chan struct{}
+	// reg is where the client's metrics go once there is a client; nil
+	// until Instrument.
+	reg  prometheus.Registerer
+	done chan struct{}
 }
 
 // registerFunc is New's signature, replaceable in tests.
@@ -76,9 +84,24 @@ func start(register registerFunc, cfg config.PulseConfig, serverHost string, ser
 			m.integ = integ
 			m.status.State = StateConnected
 			m.status.ServiceID = integ.Client.ServiceID()
+			if m.reg != nil {
+				integ.Client.Instrument(m.reg)
+			}
 		}
 	}()
 	return m
+}
+
+// Instrument exposes the Pulse client's heartbeats as metrics, from the
+// moment registration succeeds. Call it once. reg is the app's
+// metrics.Registry.Registerer().
+func (m *Manager) Instrument(reg prometheus.Registerer) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.reg = reg
+	if m.integ != nil {
+		m.integ.Client.Instrument(reg)
+	}
 }
 
 // Status returns the current connection state.

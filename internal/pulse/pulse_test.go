@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+
 	"github.com/beacon-stack/pulse/pkg/sdk"
 
 	"github.com/beacon-stack/ledger/internal/config"
@@ -175,6 +177,45 @@ func TestManager_Connects(t *testing.T) {
 	}
 	if m.Integration() == nil {
 		t.Fatal("Integration() is nil after connecting")
+	}
+}
+
+// Registration ends in the background, before or after main asks for the
+// metrics; either way the heartbeats are counted.
+func TestManager_InstrumentsTheClient(t *testing.T) {
+	fake := &fakePulse{}
+	srv := httptest.NewServer(fake.handler())
+	defer srv.Close()
+
+	for _, afterwards := range []bool{true, false} {
+		release := make(chan struct{})
+		slow := func(cfg config.PulseConfig, host string, port int, key string, logger *slog.Logger) (*Integration, error) {
+			<-release
+			return New(cfg, host, port, key, logger)
+		}
+		m := start(slow, config.PulseConfig{URL: srv.URL, APIKey: "k"}, "127.0.0.1", 8787, "k", discardLogger())
+		reg := prometheus.NewRegistry()
+		if afterwards {
+			close(release)
+			waitDone(t, m)
+			m.Instrument(reg)
+		} else {
+			m.Instrument(reg)
+			close(release)
+			waitDone(t, m)
+		}
+		found := false
+		families, err := reg.Gather()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range families {
+			found = found || f.GetName() == "beacon_pulse_connected"
+		}
+		if !found {
+			t.Errorf("instrumented after connecting = %v: beacon_pulse_connected is missing", afterwards)
+		}
+		m.Close()
 	}
 }
 

@@ -34,6 +34,10 @@ func (c *Collector) ReadNow() {
 	}
 }
 
+// Queued reports whether a read asked for with ReadNow is still waiting to
+// start.
+func (c *Collector) Queued() bool { return len(c.wake) > 0 }
+
 // Run reads the history when it starts, every few minutes after, and
 // whenever ReadNow is called, until ctx is cancelled.
 func (c *Collector) Run(ctx context.Context) {

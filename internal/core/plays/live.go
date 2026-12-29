@@ -47,6 +47,7 @@ func (s *Service) Now(ctx context.Context) ([]Playing, error) {
 	s.live.mu.Lock()
 	defer s.live.mu.Unlock()
 	if !s.live.at.IsZero() && s.now().Sub(s.live.at) < nowFor {
+		s.metrics.cacheAsked(cacheNowPlaying, true)
 		return s.live.playing, nil
 	}
 
@@ -57,7 +58,8 @@ func (s *Service) Now(ctx context.Context) ([]Playing, error) {
 	if err != nil {
 		return nil, err
 	}
-	sessions, err := plex.New(srv.Url, srv.Token, s.httpClient).Sessions(ctx)
+	s.metrics.cacheAsked(cacheNowPlaying, false)
+	sessions, err := s.plexClient(srv.Url, srv.Token).Sessions(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -134,6 +136,16 @@ func (c *imageCache) put(key string, img cachedImage) {
 	c.items[key] = img
 }
 
+// size is how many pictures are kept and how many bytes they take.
+func (c *imageCache) size() (items, bytes int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, img := range c.items {
+		bytes += len(img.data)
+	}
+	return len(c.items), bytes
+}
+
 // ErrBadImage is returned for a picture path or size Image does not serve.
 var ErrBadImage = errors.New("not a picture this server gives out")
 
@@ -146,13 +158,15 @@ func (s *Service) Image(ctx context.Context, path string, size ImageSize) ([]byt
 	}
 	key := string(size) + ":" + path
 	if img, ok := s.images.get(key); ok {
+		s.metrics.cacheAsked(cacheImages, true)
 		return img.data, img.ctype, nil
 	}
 	srv, err := s.server(ctx)
 	if err != nil {
 		return nil, "", err
 	}
-	data, ctype, err := plex.New(srv.Url, srv.Token, s.httpClient).Image(ctx, path, w, h)
+	s.metrics.cacheAsked(cacheImages, false)
+	data, ctype, err := s.plexClient(srv.Url, srv.Token).Image(ctx, path, w, h)
 	if errors.Is(err, plex.ErrNotFound) {
 		return nil, "", ErrNotFound
 	}
